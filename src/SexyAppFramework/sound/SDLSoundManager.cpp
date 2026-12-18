@@ -26,6 +26,46 @@
 #include "SDLSoundInstance.h"
 #include "paklib/PakInterface.h"
 
+// Zuma Duluxe Android: audio output mode from the mod menu (0 = auto, 1 = mono, 2 = stereo)
+extern int gZdAudio;
+extern void ZdLoadSettings();
+
+// Post-mix effect that folds the stereo output down to mono (applies to music and sound effects).
+static void ZdMonoEffect(int chan, void *stream, int len, void *udata)
+{
+	(void)chan;
+	(void)udata;
+	Sint16 *samples = (Sint16*)stream;
+	int frames = len / 4; // 2 channels * 16 bit
+	for (int i = 0; i < frames; i++)
+	{
+		int m = ((int)samples[2 * i] + (int)samples[2 * i + 1]) / 2;
+		samples[2 * i] = (Sint16)m;
+		samples[2 * i + 1] = (Sint16)m;
+	}
+}
+
+void ZdSetAudioMode(int mode)
+{
+	static bool sMonoOn = false;
+	bool wantMono = (mode == 1);
+	if (wantMono == sMonoOn)
+		return;
+
+	int freq = 0, channels = 0;
+	Uint16 format = 0;
+	if (Mix_QuerySpec(&freq, &format, &channels) == 0)
+		return; // mixer not open yet, applied again on the next settings refresh
+	if (wantMono && (format != AUDIO_S16SYS || channels != 2))
+		return;
+
+	if (wantMono)
+		Mix_RegisterEffect(MIX_CHANNEL_POST, ZdMonoEffect, nullptr, nullptr);
+	else
+		Mix_UnregisterEffect(MIX_CHANNEL_POST, ZdMonoEffect);
+	sMonoOn = wantMono;
+}
+
 using namespace Sexy;
 
 #if 0

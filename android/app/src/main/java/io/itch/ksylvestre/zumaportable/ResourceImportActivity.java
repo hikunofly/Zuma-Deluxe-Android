@@ -26,7 +26,9 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+import android.view.WindowInsets;
 import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -63,6 +65,12 @@ public class ResourceImportActivity extends AppCompatActivity {
     private Button btnImportSaveZip;
     private Button btnImportSaveDir;
     private Button btnLaunchGame;
+    private GoldTitleView titleView;
+    private ArrowSelector langSelector;
+    private TextView languageLabel;
+    private TextView sectionImport;
+    private TextView importHelp;
+    private TextView sectionSave;
 
     private final ActivityResultLauncher<String[]> zipPicker =
         registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
@@ -92,6 +100,7 @@ public class ResourceImportActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        ZdSettings.load(this);
         setContentView(R.layout.activity_resource_import);
 
         gameDir = getExternalFilesDir(null);
@@ -105,6 +114,32 @@ public class ResourceImportActivity extends AppCompatActivity {
         btnImportSaveZip = findViewById(R.id.btn_import_save_zip);
         btnImportSaveDir = findViewById(R.id.btn_import_save_dir);
         btnLaunchGame = findViewById(R.id.btn_launch_game);
+        titleView     = findViewById(R.id.title_view);
+        langSelector  = findViewById(R.id.lang_selector);
+        languageLabel = findViewById(R.id.language_label);
+        sectionImport = findViewById(R.id.section_import);
+        importHelp    = findViewById(R.id.import_help);
+        sectionSave   = findViewById(R.id.section_save);
+
+        // keep the column readable on tablets / landscape and clear of the system bars
+        LinearLayout column = findViewById(R.id.content_column);
+        int maxW = ZdUi.dp(this, 520);
+        int screenW = getResources().getDisplayMetrics().widthPixels;
+        column.getLayoutParams().width = Math.min(screenW, maxW);
+        findViewById(R.id.root).setOnApplyWindowInsetsListener((v, insets) -> {
+            v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            return insets;
+        });
+
+        langSelector.setOptions(Lang.languageNames());
+        langSelector.setIndex(ZdSettings.lang);
+        langSelector.setListener(i -> {
+            ZdSettings.lang = i;
+            ZdSettings.save(this);
+            applyLanguage();
+        });
+        ZdSettings.writeConfig(this);
 
         btnPickZip.setOnClickListener(v ->
             zipPicker.launch(new String[]{"application/zip", "application/x-zip-compressed"})
@@ -123,6 +158,22 @@ public class ResourceImportActivity extends AppCompatActivity {
         );
         btnLaunchGame.setOnClickListener(v -> launchGame());
 
+        applyLanguage();
+    }
+
+    /** Puts every text of the launcher into the language chosen in the selector. */
+    private void applyLanguage() {
+        titleView.setSubtitle(Lang.t("title_sub"));
+        languageLabel.setText(Lang.t("language"));
+        sectionImport.setText(Lang.t("section_import"));
+        importHelp.setText(Lang.t("import_help"));
+        sectionSave.setText(Lang.t("section_save"));
+        btnPickZip.setText(Lang.t("btn_pick_zip"));
+        btnPickDir.setText(Lang.t("btn_pick_dir"));
+        btnExportSave.setText(Lang.t("btn_export_save"));
+        btnImportSaveZip.setText(Lang.t("btn_import_save_zip"));
+        btnImportSaveDir.setText(Lang.t("btn_import_save_dir"));
+        btnLaunchGame.setText(Lang.t("btn_launch_game"));
         refreshStatus();
     }
 
@@ -141,10 +192,10 @@ public class ResourceImportActivity extends AppCompatActivity {
     private void refreshStatus() {
         boolean ready = hasResources();
         if (ready) {
-            statusText.setText(R.string.status_ready);
+            statusText.setText(Lang.t("status_ready"));
             btnLaunchGame.setEnabled(true);
         } else {
-            statusText.setText(R.string.status_missing);
+            statusText.setText(Lang.t("status_missing"));
             btnLaunchGame.setEnabled(false);
         }
         btnExportSave.setEnabled(hasSaveData());
@@ -187,13 +238,13 @@ public class ResourceImportActivity extends AppCompatActivity {
 				}
 				
                 runOnUiThread(() -> {
-                    Toast.makeText(this, R.string.import_success, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, Lang.t("import_success"), Toast.LENGTH_SHORT).show();
                     refreshStatus();
                 });
             } catch (Exception e) {
                 Log.e(TAG, "ZIP import failed", e);
                 runOnUiThread(() -> {
-                    Toast.makeText(this, getString(R.string.import_failed, e.getMessage()), Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, String.format(Lang.t("import_failed"), e.getMessage()), Toast.LENGTH_LONG).show();
                     refreshStatus();
                 });
             } finally {
@@ -252,13 +303,13 @@ public class ResourceImportActivity extends AppCompatActivity {
                 copyDocumentTree(sourceDir, gameDir);
 
                 runOnUiThread(() -> {
-                    Toast.makeText(this, R.string.import_success, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, Lang.t("import_success"), Toast.LENGTH_SHORT).show();
                     refreshStatus();
                 });
             } catch (IOException e) {
                 Log.e(TAG, "Directory import failed", e);
                 runOnUiThread(() -> {
-                    Toast.makeText(this, getString(R.string.import_failed, e.getMessage()), Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, String.format(Lang.t("import_failed"), e.getMessage()), Toast.LENGTH_LONG).show();
                     refreshStatus();
                 });
             } finally {
@@ -295,7 +346,7 @@ public class ResourceImportActivity extends AppCompatActivity {
             File saveDir = new File(gameDir, "userdata");
             if (!saveDir.isDirectory()) {
                 runOnUiThread(() -> {
-                    Toast.makeText(this, R.string.no_save_data, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, Lang.t("no_save_data"), Toast.LENGTH_SHORT).show();
                     setWorking(false);
                 });
                 return;
@@ -304,13 +355,13 @@ public class ResourceImportActivity extends AppCompatActivity {
                  java.util.zip.ZipOutputStream zos = new java.util.zip.ZipOutputStream(os)) {
                 addDirToZip(zos, saveDir, "userdata/");
                 runOnUiThread(() -> {
-                    Toast.makeText(this, R.string.export_success, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, Lang.t("export_success"), Toast.LENGTH_SHORT).show();
                     refreshStatus();
                 });
             } catch (IOException e) {
                 Log.e(TAG, "Save export failed", e);
                 runOnUiThread(() ->
-                    Toast.makeText(this, getString(R.string.export_failed, e.getMessage()), Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, String.format(Lang.t("export_failed"), e.getMessage()), Toast.LENGTH_LONG).show()
                 );
             } finally {
                 runOnUiThread(() -> setWorking(false));
@@ -356,13 +407,13 @@ public class ResourceImportActivity extends AppCompatActivity {
                 copyDocumentTree(sourceDir, destDir);
 
                 runOnUiThread(() -> {
-                    Toast.makeText(this, R.string.import_success, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, Lang.t("import_success"), Toast.LENGTH_SHORT).show();
                     refreshStatus();
                 });
             } catch (IOException e) {
                 Log.e(TAG, "Save directory import failed", e);
                 runOnUiThread(() -> {
-                    Toast.makeText(this, getString(R.string.import_failed, e.getMessage()), Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, String.format(Lang.t("import_failed"), e.getMessage()), Toast.LENGTH_LONG).show();
                     refreshStatus();
                 });
             } finally {
@@ -392,13 +443,13 @@ public class ResourceImportActivity extends AppCompatActivity {
                     zis.closeEntry();
                 }
                 runOnUiThread(() -> {
-                    Toast.makeText(this, R.string.import_success, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, Lang.t("import_success"), Toast.LENGTH_SHORT).show();
                     refreshStatus();
                 });
             } catch (IOException e) {
                 Log.e(TAG, "Save import failed", e);
                 runOnUiThread(() ->
-                    Toast.makeText(this, getString(R.string.import_failed, e.getMessage()), Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, String.format(Lang.t("import_failed"), e.getMessage()), Toast.LENGTH_LONG).show()
                 );
             } finally {
                 runOnUiThread(() -> setWorking(false));

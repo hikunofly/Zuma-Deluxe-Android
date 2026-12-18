@@ -1,114 +1,151 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="24dp"
-    android:background="#FF1B5E20">
+    android:background="#FF04241A">
 
-    <LinearLayout
+    <io.itch.ksylvestre.zumaportable.ZumaBackgroundView
         android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/content_column"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingLeft="20dp"
+            android:paddingTop="8dp"
+            android:paddingRight="20dp"
+            android:paddingBottom="76dp">
+
+            <io.itch.ksylvestre.zumaportable.GoldTitleView
+                android:id="@+id/title_view"
+                android:layout_width="match_parent"
+                android:layout_height="170dp" />
+
+            <TextView
+                android:id="@+id/language_label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:letterSpacing="0.1"
+                android:text="LANGUAGE"
+                android:textColor="#FFFFE08A"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <io.itch.ksylvestre.zumaportable.ArrowSelector
+                android:id="@+id/lang_selector"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp" />
+
+            <TextView
+                android:id="@+id/status_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:gravity="center"
+                android:textColor="#FFFFCC80"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <ProgressBar
+                android:id="@+id/progress_bar"
+                style="?android:attr/progressBarStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="8dp"
+                android:visibility="gone" />
+
+            <Button
+                android:id="@+id/btn_launch_game"
+                style="@style/ZdButtonGold"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp" />
+
+            <TextView
+                android:id="@+id/section_import"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="26dp"
+                android:letterSpacing="0.08"
+                android:textColor="#FFFFE08A"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/import_help"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="8dp"
+                android:textColor="#FFC9D6CC"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btn_pick_zip"
+                style="@style/ZdButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp" />
+
+            <Button
+                android:id="@+id/btn_pick_dir"
+                style="@style/ZdButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" />
+
+            <TextView
+                android:id="@+id/section_save"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="26dp"
+                android:letterSpacing="0.08"
+                android:textColor="#FFFFE08A"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btn_export_save"
+                style="@style/ZdButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" />
+
+            <Button
+                android:id="@+id/btn_import_save_zip"
+                style="@style/ZdButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" />
+
+            <Button
+                android:id="@+id/btn_import_save_dir"
+                style="@style/ZdButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" />
+        </LinearLayout>
+    </ScrollView>
+
+    <io.itch.ksylvestre.zumaportable.RgbTextView
+        android:id="@+id/credit_rgb"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="center_horizontal">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/app_name"
-            android:textSize="28sp"
-            android:textStyle="bold"
-            android:textColor="#FFFFFFFF"
-            android:layout_marginBottom="8dp" />
-
-        <TextView
-            android:id="@+id/status_text"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/status_missing"
-            android:textSize="16sp"
-            android:textColor="#FFFFCC80"
-            android:gravity="center"
-            android:layout_marginBottom="24dp" />
-
-        <ProgressBar
-            android:id="@+id/progress_bar"
-            style="?android:attr/progressBarStyle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:visibility="gone"
-            android:layout_marginBottom="16dp" />
-
-        <!-- Import game resources section -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/section_import_resources"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:textColor="#FFFFFFFF"
-            android:layout_marginBottom="8dp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/import_help"
-            android:textSize="13sp"
-            android:textColor="#FFCCCCCC"
-            android:layout_marginBottom="12dp" />
-
-        <Button
-            android:id="@+id/btn_pick_zip"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/btn_pick_zip"
-            android:layout_marginBottom="8dp" />
-
-        <Button
-            android:id="@+id/btn_pick_dir"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/btn_pick_dir"
-            android:layout_marginBottom="24dp" />
-
-        <!-- Save data section -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/section_save_data"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:textColor="#FFFFFFFF"
-            android:layout_marginBottom="8dp" />
-
-        <Button
-            android:id="@+id/btn_export_save"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/btn_export_save"
-            android:layout_marginBottom="8dp" />
-
-        <Button
-            android:id="@+id/btn_import_save_zip"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/btn_import_save_zip"
-            android:layout_marginBottom="8dp" />
-
-        <Button
-            android:id="@+id/btn_import_save_dir"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/btn_import_save_dir"
-            android:layout_marginBottom="32dp" />
-
-        <!-- Launch -->
-        <Button
-            android:id="@+id/btn_launch_game"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/btn_launch_game"
-            android:textSize="18sp"
-            android:enabled="false" />
-
-    </LinearLayout>
-</ScrollView>
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="14dp"
+        android:text="PORT BY : HIKUNOFLY"
+        android:textSize="19sp" />
+</FrameLayout>

@@ -1,0 +1,453 @@
+diff --git a/source/CircleShoot/CircleShootApp.cpp b/source/CircleShoot/CircleShootApp.cpp
+index 945461a..6098bfd 100644
+--- a/source/CircleShoot/CircleShootApp.cpp
++++ b/source/CircleShoot/CircleShootApp.cpp
+@@ -37,6 +37,15 @@
+ #include "HelpScreen.h"
+ #include "LevelParser.h"
+ #include "ProfileMgr.h"
++
++// Zuma Duluxe Android: settings from the launcher / mod menu (see ZdSettings.cpp)
++extern volatile int gZdDirty;
++extern int gZdLanguage;
++extern int gZdLangApplied;
++extern int gZdShowFps;
++extern int gZdAudio;
++extern void ZdReloadSettings();
++extern void ZdSetAudioMode(int mode);
+ #include "HighScoreMgr.h"
+ #include "WidgetMover.h"
+ #include "WorkerThread.h"
+@@ -237,6 +246,21 @@ void CircleShootApp::UpdateFrames()
+     SexyAppBase::UpdateFrames();
+     mWidgetMover->Update();
+ 
++    if (gZdDirty)
++    {
++        gZdDirty = 0;
++        ZdReloadSettings();
++        mShowFPS = (gZdShowFps != 0);
++        if (gZdLanguage != gZdLangApplied)
++            ZdSetLanguage(gZdLanguage);
++        ZdSetAudioMode(gZdAudio);
++        if (mGLInterface != NULL && mWidgetManager != NULL)
++        {
++            mGLInterface->UpdateViewport();
++            mWidgetManager->Resize(mScreenBounds, mGLInterface->mPresentationRect);
++        }
++    }
++
+     if (mBoard && mController)
+     {
+         int dir = 0;
+@@ -1868,8 +1892,10 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
+                     DoOptionsDialog();
+                 }
+             }
+-            else if (ev->cbutton.button == SDL_CONTROLLER_BUTTON_A)
++            else if (ev->cbutton.button == SDL_CONTROLLER_BUTTON_A ||
++                     ev->cbutton.button == SDL_CONTROLLER_BUTTON_RIGHTSHOULDER)
+             {
++                // A (Xbox) / Cross (PlayStation) confirms, RB / R1 fires
+                 if (mBoard->mTransitionMgr->mState == TransitionState_LevelBegin)
+                 {
+                     mBoard->mSoundMgr->KillAllSounds();
+@@ -1877,7 +1903,8 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
+                 }
+                 else
+                 {
+-                    if (mBoard->mGameState == GameState_Playing)
++                    if (ev->cbutton.button == SDL_CONTROLLER_BUTTON_RIGHTSHOULDER &&
++                        mBoard->mGameState == GameState_Playing)
+                     {
+                         bool aCanFire = true;
+                         for (int i = 0; i < mBoard->mNumCurves; i++)
+@@ -1896,7 +1923,8 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
+                     }
+                 }
+             }
+-            else if (ev->cbutton.button == SDL_CONTROLLER_BUTTON_B)
++            else if (ev->cbutton.button == SDL_CONTROLLER_BUTTON_B ||
++                     ev->cbutton.button == SDL_CONTROLLER_BUTTON_LEFTSHOULDER)
+             {
+                 mBoard->mGun->SwapBullets();
+             }
+@@ -1919,6 +1947,33 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
+             aTempleCompleteClickable = true;
+         }
+         
++        if (ev->type == SDL_CONTROLLERAXISMOTION && mController != NULL)
++        {
++            static Direction sStickDir = Direction_Invalid;
++            Sint16 sx = SDL_GameControllerGetAxis(mController, SDL_CONTROLLER_AXIS_LEFTX);
++            Sint16 sy = SDL_GameControllerGetAxis(mController, SDL_CONTROLLER_AXIS_LEFTY);
++            const int STICK_THRESHOLD = 20000;
++            Direction sdir = Direction_Invalid;
++            if (abs((int)sx) > STICK_THRESHOLD || abs((int)sy) > STICK_THRESHOLD)
++            {
++                if (abs((int)sx) > abs((int)sy))
++                    sdir = (sx < 0) ? Direction_Left : Direction_Right;
++                else
++                    sdir = (sy < 0) ? Direction_Up : Direction_Down;
++            }
++
++            if (sdir != Direction_Invalid && sdir != sStickDir)
++            {
++                Widget *next = CircleShootApp::Move(mControllerWidget, sdir);
++                if (next)
++                {
++                    mControllerWidget = next;
++                    MoveToControllerWidget();
++                }
++            }
++            sStickDir = sdir;
++        }
++
+         if (ev->type == SDL_CONTROLLERBUTTONDOWN)
+         {
+             Direction dir = (ev->cbutton.button == SDL_CONTROLLER_BUTTON_DPAD_LEFT) ? Direction_Left :
+diff --git a/source/CircleShoot/Localization.cpp b/source/CircleShoot/Localization.cpp
+index c97067c..a085d14 100644
+--- a/source/CircleShoot/Localization.cpp
++++ b/source/CircleShoot/Localization.cpp
+@@ -236,6 +236,27 @@ static const char *GetLocalizationIdString(int string_id)
+     }
+     return result;
+ }
++// Zuma Duluxe Android: Indonesian / Spanish string tables (generated, see LocalizationZd.inc)
++extern int gZdLanguage;
++extern void ZdLoadSettings();
++int gZdLangApplied = -1;
++#include "LocalizationZd.inc"
++
++static void ZdApplyTranslations()
++{
++    ZdLoadSettings();
++    gZdLangApplied = gZdLanguage;
++    if (gZdLanguage < 1 || gZdLanguage > 2)
++        return; // English: the defaults set above are used as they are
++
++    for (int i = 0; i < ZD_TR_COUNT; i++)
++    {
++        const char *text = (gZdLanguage == 1) ? ZD_TR[i].idn : ZD_TR[i].es;
++        if (text != NULL && text[0] != 0)
++            Sexy::gSexyAppBase->SetString(GetLocalizationIdString(ZD_TR[i].id), text);
++    }
++}
++
+ void SetupLocalizations()
+ {
+     // initialize english strings
+@@ -460,6 +481,8 @@ void SetupLocalizations()
+     Set(NEW_VERSION_BODY, "");
+     Set(STRING_ID_MORE_GAMES_URL, "");
+     Set(STRING_ID_LVL, "LVL");
++
++    ZdApplyTranslations();
+     
+     // validate defaults.xml
+     if (0)
+@@ -698,3 +721,13 @@ const char *Sexy::gGauntletStages(int stage)
+            (stage == 2) ? LS(STRING_ID_JAGUAR) : 
+            (stage == 3) ? LS(STRING_ID_SUNGOD) : "???";
+ }
++
++// Switches the language while the game is running: restores the English defaults, applies the
++// chosen table and drops the cached strings (the old ones are leaked on purpose, widgets may still use them).
++void ZdSetLanguage(int lang)
++{
++    gZdLanguage = lang;
++    SetupLocalizations();
++    for (int i = 0; i < STRING_ID_count; i++)
++        STRINGS[i] = NULL;
++}
+diff --git a/source/CircleShoot/Localization.h b/source/CircleShoot/Localization.h
+index a8bc24b..f236031 100644
+--- a/source/CircleShoot/Localization.h
++++ b/source/CircleShoot/Localization.h
+@@ -224,6 +224,7 @@ enum
+ };
+ 
+ void SetupLocalizations();
++void ZdSetLanguage(int lang); // 0 = English, 1 = Indonesian, 2 = Spanish
+ const char *LS(int string_id);
+ 
+ #endif
+diff --git a/source/CircleShoot/LocalizationZd.inc b/source/CircleShoot/LocalizationZd.inc
+new file mode 100644
+index 0000000..f587122
+--- /dev/null
++++ b/source/CircleShoot/LocalizationZd.inc
+@@ -0,0 +1,180 @@
++// Generated: Indonesian / Spanish (ASCII only, the game bitmap fonts have no accented glyphs)
++struct ZdTr { int id; const char *idn; const char *es; };
++static const ZdTr ZD_TR[] = {
++    { STRING_ID_CONTINUE, "LANJUTKAN", "CONTINUAR" },
++    { STRING_ID_BONUS, "BONUS", "BONO" },
++    { STRING_ID_SURVIVAL, "Bertahan", "Supervivencia" },
++    { STRING_ID_PAUSED, "JEDA", "PAUSA" },
++    { STRING_ID_LEVEL, "LeVeL", "NiVeL" },
++    { STRING_ID_COMBO, "KOMBO", "COMBO" },
++    { STRING_ID_TRIPLE_GAP_BONUS, "BONUS CELAH TRIPEL", "BONO TRIPLE DE HUECO" },
++    { STRING_ID_DOUBLE_GAP_BONUS, "BONUS CELAH GANDA", "BONO DOBLE DE HUECO" },
++    { STRING_ID_GAP_BONUS, "BONUS CELAH", "BONO DE HUECO" },
++    { STRING_ID_CHAIN_BONUS, "BONUS RANTAI", "BONO DE CADENA" },
++    { STRING_ID_SLOWDOWN_BALL, "Bola PERLAMBAT", "Bola LENTA" },
++    { STRING_ID_BACKWARDS_BALL, "Bola MUNDUR", "Bola REVERSA" },
++    { STRING_ID_ACCURACY_BALL, "Bola AKURASI", "Bola PRECISION" },
++    { STRING_ID_RANDOM, "Acak", "Aleatorio" },
++    { STRING_ID_RABBIT, "KELINCI", "CONEJO" },
++    { STRING_ID_EAGLE, "ELANG", "AGUILA" },
++    { STRING_ID_JAGUAR, "JAGUAR", "JAGUAR" },
++    { STRING_ID_SUNGOD, "DEWA MATAHARI", "DIOS DEL SOL" },
++    { STRING_ID_RAB, "KEL", "CON" },
++    { STRING_ID_EAG, "ELA", "AGU" },
++    { STRING_ID_JAG, "JAG", "JAG" },
++    { STRING_ID_SUN, "DEW", "SOL" },
++    { STRING_ID_GET_READY, "Bersiap!", "Preparate!" },
++    { STRING_ID_GO, "AYO", "YA" },
++    { STRING_ID_ENTER_YOUR_NAME, "Masukkan Namamu", "Escribe tu Nombre" },
++    { STRING_ID_ENTER_YOUR_NAME_TO_CREATE_A_NEW_USER_PROFILE, "Masukkan namamu untuk membuat profil pengguna baru guna menyimpan skor tertinggi dan permainan yang sedang berjalan.", "Escribe tu nombre para crear un nuevo perfil de usuario donde guardar las puntuaciones altas y las partidas en curso." },
++    { STRING_ID_NAME_CONFLICT, "Nama Bentrok", "Conflicto de Nombre" },
++    { STRING_ID_THE_NAME_YOU_ENTERED_IS_ALREADY_BEING_USED, "Nama yang kamu masukkan sudah dipakai. Masukkan nama pemain yang unik.", "El nombre que escribiste ya esta en uso. Escribe un nombre de jugador unico." },
++    { STRING_ID_ARE_YOU_SURE_QM, "Apa Kamu Yakin?", "Estas Seguro?" },
++    { STRING_ID_THIS_WILL_PERMANENTLY_REMOVE_PLAYER_ROSTER, "Ini akan menghapus '%s' secara permanen dari daftar pemain!", "Esto eliminara a '%s' de la lista de jugadores de forma permanente!" },
++    { STRING_ID_CONTINUE_QM, "LANJUTKAN?", "CONTINUAR?" },
++    { STRING_ID_YOUR_GAME_WAS_SAVED_WHEN_YOU_QUIT, "Permainanmu tersimpan saat kamu keluar. Jika tidak dilanjutkan sekarang, permainan akan hilang.", "Tu partida se guardo al salir. Si no continuas ahora, se perdera la partida." },
++    { STRING_ID_DO_YOU_WANT_TO_CONTINUE_YOUR_LAST_GAME_QM, "Mau melanjutkan permainan terakhirmu?", "Quieres continuar tu ultima partida?" },
++    { STRING_ID_SM_CONTINUE, "Lanjutkan", "Continuar" },
++    { STRING_ID_NEW_GAME, "Permainan Baru", "Juego Nuevo" },
++    { STRING_ID_ENTER_NEXT_TEMPLE, "Masuk Kuil Berikutnya", "Entrar al Siguiente Templo" },
++    { STRING_ID_YOU_ARE_NOW_GOING_TO_ENTER_THE_NEXT_TEMPLE, "Kamu akan memasuki kuil berikutnya.\nBersiaplah!", "Vas a entrar al siguiente templo.\nPreparate!" },
++    { STRING_ID_QUIT_ZUMA_QM, "Keluar dari Zuma?", "Salir de Zuma?" },
++    { STRING_ID_QUIT_THE_GAME_QM, "Yakin ingin\nkeluar dari permainan?", "Seguro que quieres\nsalir del juego?" },
++    { STRING_ID_LEAVE_GAME_QM, "Tinggalkan Permainan?", "Abandonar la Partida?" },
++    { STRING_ID_DO_YOU_WANT_TO_CONTINUE_QM, "Sesi permainanmu akan disimpan saat keluar. Mau melanjutkan?", "Tu sesion de juego se guardara al salir. Quieres continuar?" },
++    { STRING_ID_LEAVE, "Tinggalkan", "Abandonar" },
++    { STRING_ID_REGISTER, "Daftar", "Registrar" },
++    { STRING_ID_TEMPLE_OF_ZUKULKAN, "KUIL ZUKULKAN", "TEMPLO DE ZUKULKAN" },
++    { STRING_ID_SECRET_SHRINE_OF_ZUMA, "ALTAR RAHASIA ZUMA", "SANTUARIO SECRETO DE ZUMA" },
++    { STRING_ID_DO_YOU_DARE_ENTER_THE_ANCIENT_RUINS, "BERANIKAH KAMU MEMASUKI RERUNTUHAN KUNO?", "TE ATREVES A ENTRAR EN LAS RUINAS ANTIGUAS?" },
++    { STRING_ID_THE_2ND_LEVEL_OF_THE_TEMPLE_AWAITS, "TINGKAT KE-2 KUIL MENANTI.", "EL 2DO NIVEL DEL TEMPLO TE ESPERA." },
++    { STRING_ID_WILL_YOU_DESCEND_TO_THE_THIRD_LEVEL, "AKANKAH KAMU TURUN KE TINGKAT KETIGA?", "DESCENDERAS AL TERCER NIVEL?" },
++    { STRING_ID_YOU_HAVE_UNCOVERED_A_HIDDEN_DOOR, "KAMU MENEMUKAN PINTU TERSEMBUNYI!", "HAS DESCUBIERTO UNA PUERTA OCULTA!" },
++    { STRING_ID_THE_GOLDEN_SECRETS_OF_ZUMA_AWAIT_YOU, "RAHASIA EMAS ZUMA MENANTIMU.", "LOS SECRETOS DORADOS DE ZUMA TE ESPERAN." },
++    { STRING_ID_DO_YOU_DARE_ENTER_THE_LAST_CHAMBER, "BERANIKAH KAMU MEMASUKI RUANG TERAKHIR?", "TE ATREVES A ENTRAR EN LA ULTIMA CAMARA?" },
++    { STRING_ID_ANOTHER_LOST_TEMPLE, "KUIL TERLUPAKAN LAINNYA...", "OTRO TEMPLO PERDIDO..." },
++    { STRING_ID_CAN_YOU_FULFILL_THE_PROPHECY_QM, "BISAKAH KAMU MEWUJUDKAN RAMALAN?", "PUEDES CUMPLIR LA PROFECIA?" },
++    { STRING_ID_THE_LAST_STAGE_QM, "TAHAP TERAKHIR (?)", "LA ULTIMA ETAPA (?)" },
++    { STRING_ID_RUINED_TEMPLE_RISES, "SEBUAH KUIL RERUNTUHAN MUNCUL DARI DALAM TANAH.", "UN TEMPLO EN RUINAS SURGE DE LA TIERRA." },
++    { STRING_ID_THE_FINAL_SECRET, "RAHASIA TERAKHIR ZUMA MEMANGGIL...", "EL SECRETO FINAL DE ZUMA TE LLAMA..." },
++    { STRING_ID_ENTER_THE_RUINS, "KAMU MEMASUKI RERUNTUHAN ITU UNTUK TERAKHIR KALINYA...", "ENTRAS A LAS RUINAS POR ULTIMA VEZ..." },
++    { STRING_ID_UNCOVER_THE_SECRET_TEMPLES, "Ungkap kuil-kuil rahasia Zuma!", "Descubre los templos secretos de Zuma!" },
++    { STRING_ID_CLICK_ON_A_DOORWAY, "Ketuk sebuah pintu untuk memilih tahap lain.", "Toca una puerta para elegir otra etapa." },
++    { STRING_ID_PLEASE_ENTER_YOUR_NAME, "Silakan masukkan namamu.", "Por favor, escribe tu nombre." },
++    { STRING_ID_WHATEVER, "Terserah", "Lo que sea" },
++    { STRING_ID_CREDITS, "KREDIT", "CREDITOS" },
++    { STRING_ID_GAME_DESIGN, "Desain Game", "Diseno de Juego" },
++    { STRING_ID_PROGRAMMING, "Pemrograman", "Programacion" },
++    { STRING_ID_ART, "Seni", "Arte" },
++    { STRING_ID_SOUND_FX, "Efek Suara", "Efectos de Sonido" },
++    { STRING_ID_MUSIC, "Musik", "Musica" },
++    { STRING_ID_LEVEL_DESIGN, "Desain Level", "Diseno de Niveles" },
++    { STRING_ID_BIZ_DEV, "Pengembangan Bisnis", "Desarrollo de Negocio" },
++    { STRING_ID_SPECIAL_THANKS_TO, "Terima Kasih Khusus Kepada", "Agradecimientos Especiales a" },
++    { STRING_ID_SHOOT_BALLS_BY_CLICKING_ON_SCREEN, "Tembak bola dengan mengetuk layar di tempat bola harus pergi.", "Dispara las bolas tocando la pantalla donde quieres que vaya la bola." },
++    { STRING_ID_THE_GEM_IN_THE_BACK_OF_THE_FROG, "Permata di punggung katak menunjukkan warna bola berikutnya.", "La gema en la espalda de la rana muestra el color de la siguiente bola." },
++    { STRING_ID_CLICK, "KETUK!", "TOCA!" },
++    { STRING_ID_CLEAR_BALLS_BY, "Hancurkan bola dengan menyusun tiga atau lebih bola berwarna sama berderet.", "Elimina bolas juntando tres o mas del mismo color en fila." },
++    { STRING_ID_LIKE_COLORED_BALLS_ATTRACT, "Bola berwarna sama saling menarik dan bisa memicu reaksi berantai!", "Las bolas del mismo color se atraen y pueden crear reacciones en cadena!" },
++    { STRING_ID_DONT_LET_THE_BALLS_REACH_THE_SKULL, "Jangan biarkan bola mencapai tengkorak!", "No dejes que las bolas lleguen a la calavera!" },
++    { STRING_ID_SHOOT_COINS_FOR_EXTRA_POINTS, "Tembak koin untuk poin tambahan!", "Dispara a las monedas para obtener puntos extra!" },
++    { STRING_ID_RIGHT_MOUSE_BUTTON_WILL_SWAP_THE_BALLS, "Tombol B / L1 / klik kanan menukar bola.", "El boton B / L1 / clic derecho intercambia las bolas." },
++    { STRING_ID_DONT_SHOW_THIS_SCREEN_AT_STARTUP, "Jangan tampilkan layar ini saat memulai.", "No mostrar esta pantalla al iniciar." },
++    { STRING_ID_CLICK_HERE_TO_PLAY, "Ketuk di Sini untuk Main!", "Toca Aqui para Jugar!" },
++    { STRING_ID_CLICK_HERE_TO_REGISTER, "Ketuk di Sini untuk Mendaftar!", "Toca Aqui para Registrarte!" },
++    { STRING_ID_IF_THIS_IS_NOT_YOU, "Jika ini bukan kamu, ketuk di sini.", "Si no eres tu, toca aqui." },
++    { STRING_ID_WELCOME_TO_ZUMA, "Selamat Datang di Zuma", "Bienvenido a Zuma" },
++    { STRING_ID_BACK_TO_MAIN_MENU, "Kembali ke Menu Utama", "Volver al Menu Principal" },
++    { STRING_ID_MENU, "MENU", "MENU" },
++    { STRING_ID_OPTIONS, "OPSI", "OPCIONES" },
++    { STRING_ID_BACK_TO_GAME, "Kembali ke Permainan", "Volver al Juego" },
++    { STRING_ID_DONE, "Selesai", "Hecho" },
++    { STRING_ID_HELP, "Bantuan", "Ayuda" },
++    { STRING_ID_CHECK_FOR_UPDATES, "Cek Pembaruan", "Buscar Actualizaciones" },
++    { STRING_ID_MUSIC_VOLUME, "Volume Musik", "Volumen de Musica" },
++    { STRING_ID_SOUND_EFFECTS, "Efek Suara", "Efectos de Sonido" },
++    { STRING_ID_FULLSCREEN, "Layar Penuh", "Pantalla Completa" },
++    { STRING_ID_CUSTOM_CURSORS, "Kursor Khusus", "Cursores Personalizados" },
++    { STRING_ID_3D_HARDWARE_ACCELERATION, "Akselerasi Hardware 3D", "Aceleracion de Hardware 3D" },
++    { STRING_ID_NO_WINDOWED_MODE, "Tanpa Mode Jendela", "Sin Modo Ventana" },
++    { STRING_ID_WINDOWED_MODE_IS_ONLY_AVAILABLE, "Mode jendela hanya tersedia jika desktop berjalan dalam mode warna 16 bit atau 32 bit, dan saat ini tidak.", "El modo ventana solo esta disponible si tu escritorio funciona en modo de color de 16 o 32 bits, y actualmente no es asi." },
++    { STRING_ID_NOT_SUPPORTED, "Tidak Didukung", "No Compatible" },
++    { STRING_ID_HARDWARE_ACCELERATION_CANNOT_BE_ENABLED, "Akselerasi Hardware tidak dapat diaktifkan di perangkat ini.\nGPU-mu tidak memenuhi syarat minimum game ini.", "No se puede activar la aceleracion de hardware en este dispositivo.\nTu GPU no cumple los requisitos minimos de este juego." },
++    { STRING_ID_WARNING, "Peringatan", "Advertencia" },
++    { STRING_ID_YOUR_VIDEO_CARD_MAY_NOT_FULLY_SUPPORT_THIS_FEATURE, "GPU-mu mungkin tidak sepenuhnya mendukung fitur ini.\nJika performa melambat, nonaktifkan Akselerasi Hardware.", "Tu GPU puede no ser totalmente compatible con esta funcion.\nSi notas menor rendimiento, desactiva la aceleracion de hardware." },
++    { STRING_ID_LOCKED, "TERKUNCI", "BLOQUEADO" },
++    { STRING_ID_PRACTICE, "Latihan", "Practica" },
++    { STRING_ID_PRACTICE_A_SINGLE_BOARD_UNTIL_MASTERED, "LATIH SATU PAPAN SAMPAI MAHIR. BISAKAH KAMU MENJADI DEWA MATAHARI?", "PRACTICA UN SOLO TABLERO HASTA DOMINARLO. PUEDES CONVERTIRTE EN UN DIOS DEL SOL?" },
++    { STRING_ID_YOU_MUST_FIRST_UNLOCK_THIS_LEVEL_IN_ADVENTURE_MODE, "KAMU HARUS MEMBUKA LEVEL INI DULU DI MODE PETUALANGAN.", "PRIMERO DEBES DESBLOQUEAR ESTE NIVEL EN EL MODO AVENTURA." },
++    { STRING_ID_PLAY_RANDOM_LEVEL_UNLOCKED_IN_ADVENTURE_MODE, "MAINKAN LEVEL ACAK YANG SUDAH KAMU BUKA DI MODE PETUALANGAN.", "JUEGA UN NIVEL ALEATORIO QUE HAYAS DESBLOQUEADO EN EL MODO AVENTURA." },
++    { STRING_ID_PLAY_THROUGH_ALL_THE_LEVELS_IN_RANDOM_ORDER, "MAINKAN SEMUA LEVEL YANG SUDAH KAMU BUKA DI MODE PETUALANGAN SECARA ACAK!", "JUEGA TODOS LOS NIVELES QUE HAYAS DESBLOQUEADO EN EL MODO AVENTURA EN ORDEN ALEATORIO!" },
++    { STRING_ID_HOW_LONG_CAN_YOU_SURVIVE, "SEBERAPA LAMA KAMU BERTAHAN MELAWAN ARUS TANPA HENTI KEGILAAN ZUMA?", "CUANTO TIEMPO PUEDES SOBREVIVIR A UN FLUJO INFINITO DE LOCURA ZUMAICA?" },
++    { STRING_ID_FILL_THE_ORANGE_GAUGE, "Isi indikator oranye untuk menyelesaikan level. Tidak ada bola baru yang akan masuk ke layar.", "Llena el medidor naranja para completar un nivel. No entraran mas bolas a la pantalla." },
++    { STRING_ID_SCORE_POINTS_TO_FILL_THE_ORANGE_GAUGE, "Kumpulkan poin untuk mengisi indikator oranye. Makin banyak poin, makin cepat indikator terisi.", "Consigue puntos para llenar el medidor naranja. Cuantos mas puntos, mas rapido se llena." },
++    { STRING_ID_CLICK_THE_RIGHT_MOUSE_BUTTON_TO_SWAP, "Tekan tombol B / L1 (atau klik kanan) untuk menukar bola saat ini dengan bola berikutnya.", "Pulsa el boton B / L1 (o clic derecho) para cambiar la bola actual por la siguiente." },
++    { STRING_ID_SHOOT_BALLS_THROUGH_A_GAP_TO_SCORE, "Tembak bola melewati celah untuk mendapat bonus celah! Makin kecil celahnya, makin besar bonusnya!", "Dispara bolas por un hueco para conseguir un bono de hueco! Cuanto menor el hueco, mayor el bono!" },
++    { STRING_ID_CREATE_COMBOS_OF_2_OR_MORE_EXPLOSIONS, "Buat kombo 2 ledakan atau lebih untuk poin besar dan mendorong rantai mundur!", "Crea combos de 2 o mas explosiones para ganar muchos puntos y empujar la curva hacia atras!" },
++    { STRING_ID_CLOSE_GAPS_BY_PLACING_BALLS_OF_THE_SAME_COLOR, "Tutup celah dengan menaruh bola berwarna sama di kedua sisinya.", "Cierra huecos colocando bolas del mismo color a ambos lados." },
++    { STRING_ID_GET_A_COIN_FOR_A_BIG_POINT_BOOST_TO_FINISH, "Ambil koin untuk tambahan poin besar agar level selesai lebih cepat!", "Consigue una moneda para un gran impulso de puntos y termina el nivel mas rapido!" },
++    { STRING_ID_FINISH_A_LEVEL_QUICKLY, "Selesaikan level dengan cepat untuk mendapat poin bonus!", "Termina un nivel rapido y podras ganar puntos extra!" },
++    { STRING_ID_GET_AN_EXTRA_FROG, "Dapatkan katak tambahan setiap 50.000 poin!", "Consigue una rana extra cada 50.000 puntos!" },
++    { STRING_ID_SHOOT_BALLS_THROUGH_TWO_OR_MORE_GAPS, "Tembak bola melewati dua celah atau lebih untuk bonus celah ganda!", "Dispara bolas por dos o mas huecos para un bono doble de hueco!" },
++    { STRING_ID_PRESS_SPACE_BAR_TO_PAUSE, "Tekan tombol Start (atau Spasi) untuk membuka menu jeda.", "Pulsa el boton Start (o la barra espaciadora) para abrir el menu de pausa." },
++    { STRING_ID_PRESS_T_TO_SHOW_TIME, "Tekan 't' untuk melihat sisa waktu mencapai waktu Ace.", "Pulsa 't' para ver el tiempo restante para lograr el tiempo Ace." },
++    { STRING_ID_ONCE_YOU_CAN_ACCEPT_THE_UNIVERSE, "Begitu kamu bisa menerima alam semesta sebagai materi yang memuai menjadi ketiadaan yang adalah sesuatu, memakai loreng dengan kotak-kotak jadi mudah.", "Cuando aceptes el universo como materia que se expande hacia la nada que es algo, combinar rayas con cuadros sera facil." },
++    { STRING_ID_THERE_IS_ONLY_ONE_CORNER_OF_THE_UNIVERSE, "Hanya ada satu sudut alam semesta yang pasti bisa kamu perbaiki, yaitu dirimu sendiri.", "Solo hay un rincon del universo que puedes estar seguro de mejorar: tu propio ser." },
++    { STRING_ID_IT_IS_ALWAYS_WISE_TO_LOOK_AHEAD, "Selalu bijak untuk melihat ke depan, tetapi sulit melihat lebih jauh dari yang bisa kamu lihat.", "Siempre es sabio mirar hacia adelante, pero es dificil mirar mas lejos de lo que se puede ver." },
++    { STRING_ID_GOOD_TIMBER_DOES_NOT_GROW_WITH_EASE, "Kayu yang baik tidak tumbuh dengan mudah. Makin kuat angin, makin kuat pohonnya.", "La buena madera no crece con facilidad. Cuanto mas fuerte el viento, mas fuertes los arboles." },
++    { STRING_ID_THE_FACT_THAT_NO_ONE_UNDERSTANDS, "Fakta bahwa tak seorang pun memahamimu tidak membuatmu menjadi seniman.", "El hecho de que nadie te entienda no te convierte en artista." },
++    { STRING_ID_HONEST_CRITICISM_IS_HARD_TO_TAKE, "Kritik jujur sulit diterima, terutama dari kerabat, teman, kenalan, atau orang asing.", "La critica honesta es dificil de aceptar, sobre todo de un pariente, un amigo, un conocido o un desconocido." },
++    { STRING_ID_A_GOOD_PLAN_TODAY_IS_BETTER, "Rencana bagus hari ini lebih baik daripada rencana sempurna besok.", "Un buen plan hoy es mejor que un plan perfecto manana." },
++    { STRING_ID_GOOD_LUCK_IS_OFTEN_WITH_THE_MAN, "Keberuntungan sering menyertai orang yang tidak memasukkannya ke dalam rencananya.", "La buena suerte suele acompanar a quien no la incluye en sus planes." },
++    { STRING_ID_WINNING_TOTALS, "TOTAL KEMENANGAN", "TOTALES DE VICTORIA" },
++    { STRING_ID_GAME_OVER, "PERMAINAN SELESAI", "FIN DEL JUEGO" },
++    { STRING_ID_PRESS_THE_S_KEY, "Tekan tombol 's' untuk mengaktifkan/menonaktifkan gerak bintang.", "Pulsa la tecla 's' para activar o desactivar el desplazamiento de estrellas." },
++    { STRING_ID_BEST_TIME, "Waktu Terbaik ", "Mejor Tiempo " },
++    { STRING_ID_EXTRA_LIFE_BONUS, "BONUS NYAWA TAMBAHAN", "BONO DE VIDA EXTRA" },
++    { STRING_ID_TOTAL_TIME, "TOTAL WAKTU", "TIEMPO TOTAL" },
++    { STRING_ID_COMBOS, "KOMBO", "COMBOS" },
++    { STRING_ID_COINS, "KOIN", "MONEDAS" },
++    { STRING_ID_GAPS, "CELAH", "HUECOS" },
++    { STRING_ID_MAX_CHAIN, "RANTAI MAKS", "CADENA MAX" },
++    { STRING_ID_MAX_COMBO, "KOMBO MAKS", "COMBO MAX" },
++    { STRING_ID_POINTS, "POIN", "PUNTOS" },
++    { STRING_ID_YOUR_TIME, "WAKTUMU", "TU TIEMPO" },
++    { STRING_ID_ACE_TIME, "WAKTU ACE", "TIEMPO ACE" },
++    { STRING_ID_NO_TIME_BONUS, "TANPA BONUS WAKTU", "SIN BONO DE TIEMPO" },
++    { STRING_ID_TIP, "TIPS", "CONSEJO" },
++    { STRING_ID_WHO_ARE_YOU_QM, "Siapa kamu?", "Quien eres?" },
++    { STRING_ID_RENAME, "Ganti Nama", "Renombrar" },
++    { STRING_ID_DELETE, "Hapus", "Eliminar" },
++    { STRING_ID_CREATE_A_NEW_USER, "(Buat Pengguna Baru)", "(Crear Usuario Nuevo)" },
++    { STRING_ID_SCORE, "Skor:", "Puntos:" },
++    { STRING_ID_NEW_USER, "PENGGUNA BARU", "USUARIO NUEVO" },
++    { STRING_ID_STATS, "STATISTIK", "ESTADISTICAS" },
++    { STRING_ID_LAST_LIFE, "NYAWA TERAKHIR!", "ULTIMA VIDA!" },
++    { STRING_ID_LIVES_LEFT, "NYAWA TERSISA", "VIDAS RESTANTES" },
++    { STRING_ID_STAGE, "TAHAP", "ETAPA" },
++    { STRING_ID_COMPLETE, "SELESAI", "COMPLETADO" },
++    { STRING_ID_INTERLOPER_OF_PUNY, "Penyusup kecil! Kau kira rahasia Zuma bisa diketahui semudah itu? Tidak! Pikiranmu keliru! Sifat tersembunyi kami yang misterius tak bisa ditemukan secara langsung. Tiga altar misterius menjaga jalannya! Kau takkan pernah melewatinya!", "Intruso insignificante! Crees que el secreto de Zuma puede conocerse tan facilmente? No! Tu pensamiento esta equivocado! Nuestra naturaleza oculta y enigmatica no se descubre tan directamente. Tres santuarios misteriosos protegen el camino! Jamas los superaras!" },
++    { STRING_ID_I_SEE_WHAT, "Apa yang kulihat?!? Kau masih hidup. Mungkinkah kau yang disebut dalam ramalan kuno? Mungkin kau dikirim untuk akhirnya membebaskanku dari penjara jahat ini. Tapi tidak, itu hanya dongeng nenek tua. Kalau kau ingin hidup, mundurlah sekarang!", "Que veo?!? Sigues con vida. Es posible que seas aquel del que habla la antigua profecia? Quiza te enviaron para liberarme por fin de mi malvada prision. Pero no, eso solo era un cuento de viejas. Si quieres vivir, retirate ahora!" },
++    { STRING_ID_NOT_POSSIBLE_TO_BELIEVE, "Aku tak percaya! Kekuatanmu sungguh besar! Tapi masih ada satu kuil lagi yang belum kau temukan, kuil Zuma yang terkubur dalam di bawah tanah. Kuil itu tersembunyi, itulah kuil rahasia! Kau harus bertarung di kuil terakhir untuk merebut kunci penjaraku!!", "No puedo creerlo! Tu poder es enorme! Pero hay un templo mas que no has encontrado, el de Zuma, enterrado en lo profundo de la tierra. Estaba oculto, es el templo secreto! Debes luchar en el templo final para arrebatar la llave de mi prision!!" },
++    { STRING_ID_FINAL_TEMPLE_STRUCK, "Kuil terakhir Zuma telah ditaklukkan! Kekuatanmu yang luar biasa tak bisa dikalahkan! Aku hampir bisa merasakan manisnya kebebasan. Tapi Dewa Matahari hanya bisa dipenjara di rumah yang sejati itu.", "El templo final de Zuma ha sido derrotado! Tu extraordinario poder es imposible de vencer! Casi puedo saborear la dulzura de la libertad. Pero el Dios del Sol solo puede ser encarcelado en esa verdadera morada." },
++    { STRING_ID_WE_COME_FROM_STAR, "Kita datang dari bintang, kembali ke bintang! Tugasmulah menyelamatkan bintangku.", "Venimos de la estrella, volvemos a la estrella! A ti te toca rescatar mi estrella." },
++    { STRING_ID_EXCELLENT_WORK_FROG_ONE, "Kerja bagus, katak perkasa! Kau meraih tempatmu yang sah di antara bintang, di sisi penguasa kuno Zuma. Mulai sekarang kau kami kenal sebagai saudara. Akan kupanggil kau saudara, dan kita kuasai angkasa luar bersama! Kabar gembira! Sekarang saatnya menari!", "Excelente trabajo, poderosa rana! Has conseguido tu lugar legitimo entre las estrellas, junto al antiguo gobernante de Zuma. En adelante seras conocido como nuestro hermano. Te llamare hermano y gobernaremos juntos el espacio exterior! Que alegre noticia! Ahora a bailar!" },
++    { STRING_ID_RIBBIT, "Kuak.", "Croac." },
++    { STRING_ID_RIBBIT_QM, "Kuak?", "Croac?" },
++    { STRING_ID_RIBBIT_EM, "Kuak!", "Croac!" },
++    { STRING_ID_I_BEG_TO_DIFFER, "(Aku tidak setuju.)", "(Permitame discrepar.)" },
++    { STRING_ID_NEVER_GIVE_UP, "(Aku takkan pernah menyerah.)", "(Jamas me rendire.)" },
++    { STRING_ID_FULFILL_THE_PROPHECY, "(Aku akan menggenapi ramalan itu.)", "(Cumplire la profecia.)" },
++    { STRING_ID_IN_SPACE, "(Di luar angkasa?)", "(En el espacio?)" },
++    { STRING_ID_WERD, "(Mantap!)", "(Genial!)" },
++    { STRING_ID_CONGRATULATIONS, "SELAMAT!", "FELICIDADES!" },
++    { DIALOG_BUTTON_YES, "YA", "SI" },
++    { DIALOG_BUTTON_NO, "TIDAK", "NO" },
++    { DIALOG_BUTTON_OK, "OK", "OK" },
++    { DIALOG_BUTTON_CANCEL, "BATAL", "CANCELAR" },
++    { STRING_ID_LVL, "LVL", "NVL" },
++};
++static const int ZD_TR_COUNT = (int)(sizeof(ZD_TR) / sizeof(ZD_TR[0]));
+diff --git a/source/CircleShoot/ZdSettings.cpp b/source/CircleShoot/ZdSettings.cpp
+new file mode 100644
+index 0000000..38947c1
+--- /dev/null
++++ b/source/CircleShoot/ZdSettings.cpp
+@@ -0,0 +1,86 @@
++// Zuma Duluxe Android
++// Settings shared between the Java launcher / mod menu and the game.
++// The Java side writes "zuma_duluxe_settings.cfg" (key=value lines) into the game folder
++// and calls nativeApplySettings(); the game thread then reloads the file (see CircleShootApp::UpdateFrames).
++
++#include <SDL.h>
++#include <cstdio>
++#include <cstring>
++#include <string>
++
++#ifdef __ANDROID__
++#include <jni.h>
++extern std::string android_data_path;
++#endif
++
++int gZdLanguage = 0;     // 0 = English, 1 = Indonesian, 2 = Spanish
++int gZdAspect = 0;       // 0 = original (4:3), 1 = 16:9, 2 = stretch / full screen
++int gZdRenderRes = 0;    // 0 = auto (native), 1..7 = 480p, 576p, 720p, 900p, 1080p, 1440p, 2160p
++int gZdTexQuality = 1;   // 0 = low, 1 = medium (original), 2 = high, 3 = ultra
++int gZdShowFps = 0;
++int gZdAudio = 0;        // 0 = auto, 1 = mono, 2 = stereo
++volatile int gZdDirty = 1; // 1 on start so the first frame applies everything
++
++static bool sZdLoaded = false;
++
++static int ZdClamp(int v, int lo, int hi)
++{
++    return v < lo ? lo : (v > hi ? hi : v);
++}
++
++static std::string ZdSettingsPath()
++{
++#ifdef __ANDROID__
++    if (android_data_path.empty())
++        return std::string();
++    return android_data_path + "/zuma_duluxe_settings.cfg";
++#else
++    return "zuma_duluxe_settings.cfg";
++#endif
++}
++
++void ZdReloadSettings()
++{
++    std::string path = ZdSettingsPath();
++    if (path.empty())
++        return;
++
++    FILE *f = fopen(path.c_str(), "r");
++    if (f == NULL)
++        return;
++
++    char line[128];
++    while (fgets(line, sizeof(line), f))
++    {
++        char key[64];
++        int val = 0;
++        if (sscanf(line, "%63[^=]=%d", key, &val) != 2)
++            continue;
++
++        if (strcmp(key, "lang") == 0)         gZdLanguage = ZdClamp(val, 0, 2);
++        else if (strcmp(key, "aspect") == 0)  gZdAspect = ZdClamp(val, 0, 2);
++        else if (strcmp(key, "res") == 0)     gZdRenderRes = ZdClamp(val, 0, 7);
++        else if (strcmp(key, "tex") == 0)     gZdTexQuality = ZdClamp(val, 0, 3);
++        else if (strcmp(key, "fps") == 0)     gZdShowFps = ZdClamp(val, 0, 1);
++        else if (strcmp(key, "audio") == 0)   gZdAudio = ZdClamp(val, 0, 2);
++    }
++    fclose(f);
++    sZdLoaded = true;
++}
++
++// Loads the settings once (the working directory path may not be known yet on the very first call).
++void ZdLoadSettings()
++{
++    if (!sZdLoaded)
++        ZdReloadSettings();
++}
++
++#ifdef __ANDROID__
++extern "C" JNIEXPORT void JNICALL
++Java_io_itch_ksylvestre_zumaportable_ZumaPortableActivity_nativeApplySettings(JNIEnv *env, jobject thiz)
++{
++    (void)env;
++    (void)thiz;
++    gZdDirty = 1;
++}
++#endif

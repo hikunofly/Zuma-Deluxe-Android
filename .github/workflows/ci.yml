@@ -209,6 +209,12 @@ jobs:
       with:
         repository: kyle-sylvestre/CircleShootApp
         path: src/CircleShoot
+        ref: 7a6a24789ce5b622214d60019df0996c4c066973
+
+    - name: Apply Zuma Duluxe game patch
+      shell: bash
+      run: |
+        git -C src/CircleShoot apply --whitespace=nowarn "$GITHUB_WORKSPACE/patches/circleshoot-duluxe.patch"
 
     - name: Create flat SexyAppFramework
       shell: bash
@@ -337,7 +343,7 @@ jobs:
     - name: Copy APK
       run: |
         mkdir -p dist
-        find android -name "*.apk" -path "*/release/*" -exec cp {} dist/zuma-portable-android.apk \;
+        find android -name "*.apk" -path "*/release/*" -exec cp {} "dist/Zuma Duluxe.apk" \;
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v7

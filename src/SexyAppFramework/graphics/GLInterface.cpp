@@ -88,6 +88,21 @@ static GLuint gProgram;
 static GLuint gVbo;
 static GLint gUfViewProjMtx, gUfTexture, gUfUseTexture, gUfUvBounds;
 
+#ifdef __ANDROID__
+// Zuma Duluxe Android: display settings written by the Java launcher / mod menu (see ZdSettings.cpp)
+extern int gZdAspect;      // 0 = original 4:3, 1 = 16:9, 2 = stretch to the whole screen
+extern int gZdRenderRes;   // index into ZD_RES_HEIGHTS (0 = native / auto)
+extern int gZdTexQuality;  // 0 = low (nearest), 1 = medium (original), 2 = high (bilinear), 3 = ultra (bilinear + 2x SSAA)
+extern void ZdLoadSettings();
+
+static const int ZD_RES_HEIGHTS[] = { 0, 480, 576, 720, 900, 1080, 1440, 2160 };
+static GLuint gZdFbo = 0;
+static GLuint gZdFboTex = 0;
+static int gZdFboW = 0;
+static int gZdFboH = 0;
+static bool gZdFboActive = false;
+#endif
+
 static void GfxBegin(GLenum vertexMode)
 {
 	if (gVertexMode != (GLenum)-1) return;
@@ -735,6 +750,10 @@ static void GfxBindTexture(GLuint tex, const float *uvBounds = kDefaultUvBounds)
 {
 	glBindTexture(GL_TEXTURE_2D, tex);
 	int f = gLinearFilter ? GL_LINEAR : GL_NEAREST;
+#ifdef __ANDROID__
+	if (gZdTexQuality == 0) f = GL_NEAREST;        // low: sharp / pixelated
+	else if (gZdTexQuality >= 2) f = GL_LINEAR;    // high + ultra: smooth everywhere
+#endif
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, f);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, f);
 	glUniform4fv(gUfUvBounds, 1, uvBounds);
@@ -1119,6 +1138,133 @@ void GLInterface::Remove3DData(MemoryImage* theImage)
 
 GLImage* GLInterface::GetScreenImage() { return mScreenImage; }
 
+#ifdef __ANDROID__
+static void ZdDestroyFbo()
+{
+	if (gZdFboTex) { glDeleteTextures(1, &gZdFboTex); gZdFboTex = 0; }
+	if (gZdFbo)    { glDeleteFramebuffers(1, &gZdFbo); gZdFbo = 0; }
+	gZdFboW = 0;
+	gZdFboH = 0;
+	gZdFboActive = false;
+}
+
+// Chooses between drawing straight to the screen and drawing to an off-screen target
+// (render resolution / SSAA) that is scaled onto the presentation rect when the frame is presented.
+static void ZdSetupRenderTarget(int vx, int vy, int vw, int vh)
+{
+	int resIdx = gZdRenderRes;
+	if (resIdx < 0 || resIdx >= (int)(sizeof(ZD_RES_HEIGHTS) / sizeof(ZD_RES_HEIGHTS[0])))
+		resIdx = 0;
+
+	int ssaa = (gZdTexQuality >= 3) ? 2 : 1;
+	int baseH = ZD_RES_HEIGHTS[resIdx];
+	bool wantFbo = (baseH > 0 || ssaa > 1) && vw > 0 && vh > 0;
+
+	if (!wantFbo)
+	{
+		if (gZdFbo) ZdDestroyFbo();
+		gZdFboActive = false;
+		glBindFramebuffer(GL_FRAMEBUFFER, 0);
+		glViewport(vx, vy, vw, vh);
+		return;
+	}
+
+	long long fh = (long long)(baseH > 0 ? baseH : vh) * ssaa;
+	long long fw = (fh * vw + vh / 2) / vh;
+	long long limit = MAX_TEXTURE_SIZE > 0 ? MAX_TEXTURE_SIZE : 2048;
+	if (limit > 4096) limit = 4096;
+	long long big = fw > fh ? fw : fh;
+	if (big > limit)
+	{
+		fw = fw * limit / big;
+		fh = fh * limit / big;
+	}
+	if (fw < 64) fw = 64;
+	if (fh < 64) fh = 64;
+
+	bool valid = gZdFbo != 0 && gZdFboTex != 0 && glIsFramebuffer(gZdFbo) == GL_TRUE
+		&& gZdFboW == (int)fw && gZdFboH == (int)fh;
+	if (!valid)
+	{
+		ZdDestroyFbo();
+
+		glGenTextures(1, &gZdFboTex);
+		glBindTexture(GL_TEXTURE_2D, gZdFboTex);
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, (GLsizei)fw, (GLsizei)fh, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+		glGenFramebuffers(1, &gZdFbo);
+		glBindFramebuffer(GL_FRAMEBUFFER, gZdFbo);
+		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, gZdFboTex, 0);
+		if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+		{
+			SDL_Log("Zuma Duluxe: off-screen framebuffer is incomplete, drawing directly to the screen");
+			glBindFramebuffer(GL_FRAMEBUFFER, 0);
+			ZdDestroyFbo();
+			glViewport(vx, vy, vw, vh);
+			return;
+		}
+		gZdFboW = (int)fw;
+		gZdFboH = (int)fh;
+	}
+
+	// filter used when the off-screen image is scaled to the screen
+	glBindTexture(GL_TEXTURE_2D, gZdFboTex);
+	int f = (gZdTexQuality == 0) ? GL_NEAREST : GL_LINEAR;
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, f);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, f);
+
+	glBindFramebuffer(GL_FRAMEBUFFER, gZdFbo);
+	glViewport(0, 0, gZdFboW, gZdFboH);
+	glClearColor(0, 0, 0, 1);
+	glClear(GL_COLOR_BUFFER_BIT);
+	gZdFboActive = true;
+}
+
+// Draws the finished off-screen frame onto the screen (letterboxed to the presentation rect).
+static void ZdBlitFbo(const Rect &theRect, int theWidth, int theHeight)
+{
+	GfxEnd();
+
+	glBindFramebuffer(GL_FRAMEBUFFER, 0);
+	glDisable(GL_BLEND);
+	glClearColor(0, 0, 0, 1);
+	glClear(GL_COLOR_BUFFER_BIT);
+	glViewport(theRect.mX, theRect.mY, theRect.mWidth, theRect.mHeight);
+
+	float ortho[16];
+	MakeOrthoMatrix(0.0f, 1.0f, 1.0f, 0.0f, -10.0f, 10.0f, ortho);
+	glUniformMatrix4fv(gUfViewProjMtx, 1, GL_FALSE, ortho);
+
+	glActiveTexture(GL_TEXTURE0);
+	glBindTexture(GL_TEXTURE_2D, gZdFboTex);
+	glUniform1i(gUfUseTexture, 1);
+	glUniform4fv(gUfUvBounds, 1, kDefaultUvBounds);
+
+	auto mk = [](float x, float y, float u, float t)
+	{
+		GLVertex g;
+		g.sx = x; g.sy = y; g.sz = 0.0f;
+		g.color = 0xFFFFFFFFu;
+		g.tu = u; g.tv = t;
+		return g;
+	};
+	GLVertex v[6] = {
+		mk(0, 0, 0, 1), mk(1, 0, 1, 1), mk(0, 1, 0, 0),
+		mk(1, 0, 1, 1), mk(1, 1, 1, 0), mk(0, 1, 0, 0)
+	};
+	GfxBegin(GL_TRIANGLES);
+	GfxAddVertices(v, 6);
+	GfxEnd();
+
+	// restore the state used by the normal drawing code
+	MakeOrthoMatrix(0.0f, (float)theWidth, (float)theHeight, 0.0f, -10.0f, 10.0f, ortho);
+	glUniformMatrix4fv(gUfViewProjMtx, 1, GL_FALSE, ortho);
+	glEnable(GL_BLEND);
+}
+#endif
+
 void GLInterface::UpdateViewport()
 {
 	int vx = 0, vy = 0, vw, vh;
@@ -1132,20 +1278,36 @@ void GLInterface::UpdateViewport()
 
 	vw = width; vh = height;
 
-	// Letterbox to 4:3
-	if (width * 3 > height * 4)
+#ifdef __ANDROID__
+	ZdLoadSettings();
+	const int aspect = gZdAspect;
+#else
+	const int aspect = 0;
+#endif
+
+	if (aspect != 2) // 2 = stretch over the whole screen
 	{
-		vw = height * 4 / 3;
-		vx = (width - vw) / 2;
-	}
-	else if (width * 3 < height * 4)
-	{
-		vh = width * 3 / 4;
-		vy = (height - vh) / 2;
+		// Letterbox: 4:3 (original) or 16:9
+		const int num = (aspect == 1) ? 16 : 4;
+		const int den = (aspect == 1) ? 9 : 3;
+		if (width * den > height * num)
+		{
+			vw = height * num / den;
+			vx = (width - vw) / 2;
+		}
+		else if (width * den < height * num)
+		{
+			vh = width * den / num;
+			vy = (height - vh) / 2;
+		}
 	}
 
-	glViewport(vx, vy, vw, vh);
 	mPresentationRect = Rect(vx, vy, vw, vh);
+#ifdef __ANDROID__
+	ZdSetupRenderTarget(vx, vy, vw, vh);
+#else
+	glViewport(vx, vy, vw, vh);
+#endif
 }
 
 int GLInterface::Init(bool IsWindowed)
@@ -1259,6 +1421,15 @@ bool GLInterface::PreDraw()
 void GLInterface::Flush()
 {
 	gNumVertices = 0;
+#ifdef __ANDROID__
+	if (gZdFboActive)
+	{
+		if (gZdFbo != 0 && glIsFramebuffer(gZdFbo) == GL_TRUE)
+			ZdBlitFbo(mPresentationRect, mWidth, mHeight);
+		else
+			UpdateViewport(); // the GL context was recreated: rebuild the off-screen target
+	}
+#endif
 #ifdef __SWITCH__
 	eglSwapBuffers(mApp->mWindow, mApp->mSurface);
 #else
@@ -1268,6 +1439,14 @@ void GLInterface::Flush()
 	// Clear back buffer after swap (content undefined)
 	glClear(GL_COLOR_BUFFER_BIT);
 #endif // Emscripten: browser composites after rAF, no clear needed
+#ifdef __ANDROID__
+	if (gZdFboActive)
+	{
+		glBindFramebuffer(GL_FRAMEBUFFER, gZdFbo);
+		glViewport(0, 0, gZdFboW, gZdFboH);
+		glClear(GL_COLOR_BUFFER_BIT);
+	}
+#endif
 }
 
 bool GLInterface::CreateImageTexture(MemoryImage *theImage)

@@ -25,11 +25,19 @@ import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.InputDevice;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.widget.FrameLayout;
+import android.widget.TextView;
 
 import org.libsdl.app.SDLActivity;
 
@@ -38,11 +46,18 @@ import java.io.File;
 public class ZumaPortableActivity extends SDLActivity {
     private static final String TAG = "ZumaPortable";
 
+    private ModMenuView modMenu;
+    private TextView modButton;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         File extDir = getExternalFilesDir(null);
         if (extDir != null && !extDir.exists()) extDir.mkdirs();
         Log.i(TAG, "Resource dir: " + (extDir != null ? extDir.getAbsolutePath() : "null"));
+
+        // settings from the launcher / mod menu: the native game reads them at start-up
+        ZdSettings.load(this);
+        ZdSettings.writeConfig(this);
 
         if (!hasGameResources(extDir)) {
             super.onCreate(savedInstanceState);
@@ -54,6 +69,103 @@ public class ZumaPortableActivity extends SDLActivity {
         super.onCreate(savedInstanceState);
         hideSystemUI();
 		nativeSetWorkingDir(extDir.getAbsolutePath());
+        setupModMenu();
+    }
+
+    // ------------------------------------------------------------------ mod menu overlay
+
+    private void setupModMenu() {
+        FrameLayout root = new FrameLayout(this);
+
+        modMenu = new ModMenuView(this, new ModMenuView.Host() {
+            @Override
+            public void onSettingsChanged() {
+                try {
+                    nativeApplySettings();
+                } catch (UnsatisfiedLinkError e) {
+                    Log.w(TAG, "nativeApplySettings not available", e);
+                }
+            }
+
+            @Override
+            public void onOpened() {
+                modButton.setVisibility(View.GONE);
+                pauseGameForMenu(true);
+            }
+
+            @Override
+            public void onClosed() {
+                modButton.setVisibility(View.VISIBLE);
+                pauseGameForMenu(false);
+                hideSystemUI();
+            }
+        });
+        modMenu.setVisibility(View.GONE);
+        root.addView(modMenu, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        modButton = new TextView(this);
+        modButton.setText("MOD");
+        modButton.setGravity(Gravity.CENTER);
+        modButton.setTextColor(ZdUi.GOLD_LIGHT);
+        modButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        modButton.setTypeface(ZdUi.heavy());
+        modButton.setBackground(ZdUi.roundRect(this, 0xAA0A1D15, ZdUi.GOLD, 2f, 22f));
+        modButton.setAlpha(0.7f);
+        modButton.setOnClickListener(v -> modMenu.open());
+        FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(
+            ZdUi.dp(this, 46), ZdUi.dp(this, 46), Gravity.START | Gravity.CENTER_VERTICAL);
+        blp.leftMargin = ZdUi.dp(this, 6);
+        root.addView(modButton, blp);
+
+        addContentView(root, new ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    /** Tells SDL the window lost / regained focus so the game pauses while the menu is open. */
+    private void pauseGameForMenu(boolean pause) {
+        try {
+            nativeFocusChanged(!pause);
+        } catch (Throwable t) {
+            Log.w(TAG, "focus change not delivered", t);
+        }
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (modMenu != null) {
+            int code = event.getKeyCode();
+            if (code == KeyEvent.KEYCODE_BUTTON_SELECT && !modMenu.isOpen()) {
+                // Select / Back button of a gamepad opens the menu
+                if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) modMenu.open();
+                return true;
+            }
+            if (modMenu.isOpen()) {
+                if (event.getAction() == KeyEvent.ACTION_DOWN) modMenu.handleKey(code);
+                return true; // the game must not see the keys while the menu is open
+            }
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
+    @Override
+    public boolean dispatchGenericMotionEvent(MotionEvent ev) {
+        if (modMenu != null && modMenu.isOpen()
+                && (ev.getSource() & InputDevice.SOURCE_JOYSTICK) != 0
+                && ev.getAction() == MotionEvent.ACTION_MOVE) {
+            modMenu.handleJoystick(ev);
+            return true;
+        }
+        return super.dispatchGenericMotionEvent(ev);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (modMenu != null && modMenu.isOpen()) {
+            modMenu.close();
+            return;
+        }
+        super.onBackPressed();
     }
 
     @Override
@@ -105,4 +217,5 @@ public class ZumaPortableActivity extends SDLActivity {
         return props.isDirectory();
     }
 	public native void nativeSetWorkingDir(String path);
+    public native void nativeApplySettings();
 }
