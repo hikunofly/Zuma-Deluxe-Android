@@ -24,6 +24,8 @@ package io.itch.ksylvestre.zumaportable;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -48,6 +50,32 @@ public class ZumaPortableActivity extends SDLActivity {
 
     private ModMenuView modMenu;
     private TextView modButton;
+
+    // the mod menu is only offered on the game's main menu (screen code 2 reported by the native game)
+    private final Handler uiHandler = new Handler(Looper.getMainLooper());
+    private boolean onMainMenu = false;
+    private final Runnable screenPoll = new Runnable() {
+        @Override
+        public void run() {
+            boolean main = false;
+            try {
+                main = nativeGetScreen() == 2;
+            } catch (Throwable t) {
+                main = false;
+            }
+            if (main != onMainMenu) {
+                onMainMenu = main;
+                updateModButton();
+            }
+            uiHandler.postDelayed(this, 250);
+        }
+    };
+
+    private void updateModButton() {
+        if (modButton == null) return;
+        boolean show = onMainMenu && (modMenu == null || !modMenu.isOpen());
+        modButton.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -95,7 +123,7 @@ public class ZumaPortableActivity extends SDLActivity {
 
             @Override
             public void onClosed() {
-                modButton.setVisibility(View.VISIBLE);
+                updateModButton();
                 pauseGameForMenu(false);
                 hideSystemUI();
             }
@@ -117,6 +145,8 @@ public class ZumaPortableActivity extends SDLActivity {
             ZdUi.dp(this, 46), ZdUi.dp(this, 46), Gravity.START | Gravity.CENTER_VERTICAL);
         blp.leftMargin = ZdUi.dp(this, 6);
         root.addView(modButton, blp);
+        modButton.setVisibility(View.GONE); // shown only while the main menu is on screen
+        uiHandler.post(screenPoll);
 
         addContentView(root, new ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -136,9 +166,9 @@ public class ZumaPortableActivity extends SDLActivity {
         if (modMenu != null) {
             int code = event.getKeyCode();
             if (code == KeyEvent.KEYCODE_BUTTON_SELECT && !modMenu.isOpen()) {
-                // Select / Back button of a gamepad opens the menu
-                if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) modMenu.open();
-                return true;
+                // Select / Back button of a gamepad opens the menu (main menu only)
+                if (onMainMenu && event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) modMenu.open();
+                return onMainMenu;
             }
             if (modMenu.isOpen()) {
                 if (event.getAction() == KeyEvent.ACTION_DOWN) modMenu.handleKey(code);
@@ -218,4 +248,12 @@ public class ZumaPortableActivity extends SDLActivity {
     }
 	public native void nativeSetWorkingDir(String path);
     public native void nativeApplySettings();
+    public native int nativeGetScreen();
+
+    @Override
+    protected void onDestroy() {
+        uiHandler.removeCallbacks(screenPoll);
+        if (modMenu != null) modMenu.release();
+        super.onDestroy();
+    }
 }

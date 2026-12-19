@@ -5,6 +5,8 @@
 package io.itch.ksylvestre.zumaportable;
 
 import android.content.Context;
+import android.media.AudioAttributes;
+import android.media.SoundPool;
 import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -41,6 +43,11 @@ public class ModMenuView extends FrameLayout {
     private final TextView controlsText;
     private final Button closeBtn;
 
+    private SoundPool sounds;
+    private int sndTick;
+    private int sndSelect;
+    private int sndOpen;
+
     private int focus = 0;
     private boolean opened = false;
     private int joyDir = 0;
@@ -49,6 +56,8 @@ public class ModMenuView extends FrameLayout {
     public ModMenuView(Context c, Host host) {
         super(c);
         this.host = host;
+
+        initSounds(c);
 
         setBackgroundColor(0xCC000000);
         setClickable(true);
@@ -150,6 +159,35 @@ public class ModMenuView extends FrameLayout {
         setFocusRow(0);
     }
 
+    // ------------------------------------------------------------------ sound effects
+
+    private void initSounds(Context c) {
+        try {
+            AudioAttributes attrs = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_GAME)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build();
+            sounds = new SoundPool.Builder().setMaxStreams(4).setAudioAttributes(attrs).build();
+            sndTick = sounds.load(c, R.raw.zd_tick, 1);
+            sndSelect = sounds.load(c, R.raw.zd_select, 1);
+            sndOpen = sounds.load(c, R.raw.zd_open, 1);
+        } catch (RuntimeException e) {
+            sounds = null; // the menu works silently if audio is not available
+        }
+    }
+
+    private void play(int id, float rate) {
+        if (sounds != null && id != 0) sounds.play(id, 0.8f, 0.8f, 1, 0, rate);
+    }
+
+    /** Frees the sound effects (call when the activity is destroyed). */
+    public void release() {
+        if (sounds != null) {
+            sounds.release();
+            sounds = null;
+        }
+    }
+
     // ------------------------------------------------------------------ state
 
     public boolean isOpen() {
@@ -164,6 +202,7 @@ public class ModMenuView extends FrameLayout {
         setFocusRow(0);
         scroll.scrollTo(0, 0);
         setVisibility(VISIBLE);
+        play(sndOpen, 1.0f);
         host.onOpened();
     }
 
@@ -171,6 +210,7 @@ public class ModMenuView extends FrameLayout {
         if (!opened) return;
         opened = false;
         setVisibility(GONE);
+        play(sndOpen, 0.7f);
         host.onClosed();
     }
 
@@ -214,6 +254,7 @@ public class ModMenuView extends FrameLayout {
             default: return;
         }
         setFocusRow(row);
+        play(sndSelect, 1.0f);
         ZdSettings.save(getContext());
         if (row == 0) refreshTexts();
         host.onSettingsChanged();
@@ -240,10 +281,12 @@ public class ModMenuView extends FrameLayout {
             case KeyEvent.KEYCODE_DPAD_UP:
                 lastDpadKeyMs = SystemClock.uptimeMillis();
                 setFocusRow(focus - 1);
+                play(sndTick, 1.0f);
                 break;
             case KeyEvent.KEYCODE_DPAD_DOWN:
                 lastDpadKeyMs = SystemClock.uptimeMillis();
                 setFocusRow(focus + 1);
+                play(sndTick, 1.0f);
                 break;
             case KeyEvent.KEYCODE_DPAD_LEFT:
                 lastDpadKeyMs = SystemClock.uptimeMillis();

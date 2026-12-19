@@ -1,14 +1,15 @@
 diff --git a/source/CircleShoot/CircleShootApp.cpp b/source/CircleShoot/CircleShootApp.cpp
-index 945461a..6098bfd 100644
+index 945461a..c8674e4 100644
 --- a/source/CircleShoot/CircleShootApp.cpp
 +++ b/source/CircleShoot/CircleShootApp.cpp
-@@ -37,6 +37,15 @@
+@@ -37,6 +37,16 @@
  #include "HelpScreen.h"
  #include "LevelParser.h"
  #include "ProfileMgr.h"
 +
 +// Zuma Duluxe Android: settings from the launcher / mod menu (see ZdSettings.cpp)
 +extern volatile int gZdDirty;
++extern volatile int gZdScreen;
 +extern int gZdLanguage;
 +extern int gZdLangApplied;
 +extern int gZdShowFps;
@@ -18,10 +19,13 @@ index 945461a..6098bfd 100644
  #include "HighScoreMgr.h"
  #include "WidgetMover.h"
  #include "WorkerThread.h"
-@@ -237,6 +246,21 @@ void CircleShootApp::UpdateFrames()
+@@ -237,6 +247,24 @@ void CircleShootApp::UpdateFrames()
      SexyAppBase::UpdateFrames();
      mWidgetMover->Update();
  
++    // tells the Java side which screen is showing: 1 = intro / loading, 2 = main menu, 0 = anything else
++    gZdScreen = (mLoadingScreen != NULL) ? 1 : ((mMainMenu != NULL && mBoard == NULL) ? 2 : 0);
++
 +    if (gZdDirty)
 +    {
 +        gZdDirty = 0;
@@ -40,7 +44,25 @@ index 945461a..6098bfd 100644
      if (mBoard && mController)
      {
          int dir = 0;
-@@ -1868,8 +1892,10 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
+@@ -1840,6 +1868,17 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
+         }
+     }
+     
++    // intro screen: only the gamepad Start button works (it acts as "Click Here To Play"), all other buttons do nothing
++    if (mLoadingScreen != NULL &&
++        (ev->type == SDL_CONTROLLERBUTTONDOWN ||
++         ev->type == SDL_CONTROLLERBUTTONUP ||
++         ev->type == SDL_CONTROLLERAXISMOTION))
++    {
++        if (ev->type == SDL_CONTROLLERBUTTONDOWN && ev->cbutton.button == SDL_CONTROLLER_BUTTON_START)
++            mLoadingScreen->PressStart();
++        return;
++    }
++
+     if (mBoard &&
+         mBoard->mPauseCount == 0 &&
+         mBoard->mDialogCount == 0 &&
+@@ -1868,8 +1907,10 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
                      DoOptionsDialog();
                  }
              }
@@ -52,7 +74,7 @@ index 945461a..6098bfd 100644
                  if (mBoard->mTransitionMgr->mState == TransitionState_LevelBegin)
                  {
                      mBoard->mSoundMgr->KillAllSounds();
-@@ -1877,7 +1903,8 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
+@@ -1877,7 +1918,8 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
                  }
                  else
                  {
@@ -62,7 +84,7 @@ index 945461a..6098bfd 100644
                      {
                          bool aCanFire = true;
                          for (int i = 0; i < mBoard->mNumCurves; i++)
-@@ -1896,7 +1923,8 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
+@@ -1896,7 +1938,8 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
                      }
                  }
              }
@@ -72,7 +94,7 @@ index 945461a..6098bfd 100644
              {
                  mBoard->mGun->SwapBullets();
              }
-@@ -1919,6 +1947,33 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
+@@ -1919,6 +1962,33 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
              aTempleCompleteClickable = true;
          }
          
@@ -106,6 +128,35 @@ index 945461a..6098bfd 100644
          if (ev->type == SDL_CONTROLLERBUTTONDOWN)
          {
              Direction dir = (ev->cbutton.button == SDL_CONTROLLER_BUTTON_DPAD_LEFT) ? Direction_Left :
+diff --git a/source/CircleShoot/LoadingScreen.cpp b/source/CircleShoot/LoadingScreen.cpp
+index cf95c4b..f0f52e9 100644
+--- a/source/CircleShoot/LoadingScreen.cpp
++++ b/source/CircleShoot/LoadingScreen.cpp
+@@ -157,6 +157,12 @@ void LoadingScreen::ButtonDepress(int theId)
+     }
+ }
+ 
++void LoadingScreen::PressStart()
++{
++    if (mLoadingProgress >= 1.0 && mClickToPlayLink->mVisible)
++        ButtonDepress(0);
++}
++
+ void LoadingScreen::SetRegistered()
+ {
+     unk7 = false;
+diff --git a/source/CircleShoot/LoadingScreen.h b/source/CircleShoot/LoadingScreen.h
+index a8fe22b..269a327 100644
+--- a/source/CircleShoot/LoadingScreen.h
++++ b/source/CircleShoot/LoadingScreen.h
+@@ -31,6 +31,7 @@ namespace Sexy
+         virtual void RemovedFromManager(WidgetManager *theWidgetManager);
+         virtual void ButtonDepress(int theId);
+         void SetRegistered();
++        void PressStart(); // gamepad Start button = "Click Here To Play"
+ 
+         void SyncRegistrationStuff();
+     };
 diff --git a/source/CircleShoot/Localization.cpp b/source/CircleShoot/Localization.cpp
 index c97067c..a085d14 100644
 --- a/source/CircleShoot/Localization.cpp
@@ -361,10 +412,10 @@ index 0000000..f587122
 +static const int ZD_TR_COUNT = (int)(sizeof(ZD_TR) / sizeof(ZD_TR[0]));
 diff --git a/source/CircleShoot/ZdSettings.cpp b/source/CircleShoot/ZdSettings.cpp
 new file mode 100644
-index 0000000..38947c1
+index 0000000..f39e20d
 --- /dev/null
 +++ b/source/CircleShoot/ZdSettings.cpp
-@@ -0,0 +1,86 @@
+@@ -0,0 +1,95 @@
 +// Zuma Duluxe Android
 +// Settings shared between the Java launcher / mod menu and the game.
 +// The Java side writes "zuma_duluxe_settings.cfg" (key=value lines) into the game folder
@@ -387,6 +438,7 @@ index 0000000..38947c1
 +int gZdShowFps = 0;
 +int gZdAudio = 0;        // 0 = auto, 1 = mono, 2 = stereo
 +volatile int gZdDirty = 1; // 1 on start so the first frame applies everything
++volatile int gZdScreen = 0; // 0 = other, 1 = intro / loading screen, 2 = main menu (read by the Java mod menu button)
 +
 +static bool sZdLoaded = false;
 +
@@ -449,5 +501,13 @@ index 0000000..38947c1
 +    (void)env;
 +    (void)thiz;
 +    gZdDirty = 1;
++}
++
++extern "C" JNIEXPORT jint JNICALL
++Java_io_itch_ksylvestre_zumaportable_ZumaPortableActivity_nativeGetScreen(JNIEnv *env, jobject thiz)
++{
++    (void)env;
++    (void)thiz;
++    return (jint)gZdScreen;
 +}
 +#endif

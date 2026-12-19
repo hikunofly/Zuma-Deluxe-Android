@@ -22,13 +22,18 @@
 package io.itch.ksylvestre.zumaportable;
 
 import android.content.Intent;
+import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.PopupWindow;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -66,8 +71,8 @@ public class ResourceImportActivity extends AppCompatActivity {
     private Button btnImportSaveDir;
     private Button btnLaunchGame;
     private GoldTitleView titleView;
-    private ArrowSelector langSelector;
-    private TextView languageLabel;
+    private LanguageButton languageButton;
+    private PopupWindow languagePopup;
     private TextView sectionImport;
     private TextView importHelp;
     private TextView sectionSave;
@@ -115,8 +120,7 @@ public class ResourceImportActivity extends AppCompatActivity {
         btnImportSaveDir = findViewById(R.id.btn_import_save_dir);
         btnLaunchGame = findViewById(R.id.btn_launch_game);
         titleView     = findViewById(R.id.title_view);
-        langSelector  = findViewById(R.id.lang_selector);
-        languageLabel = findViewById(R.id.language_label);
+        languageButton = findViewById(R.id.language_button);
         sectionImport = findViewById(R.id.section_import);
         importHelp    = findViewById(R.id.import_help);
         sectionSave   = findViewById(R.id.section_save);
@@ -132,13 +136,8 @@ public class ResourceImportActivity extends AppCompatActivity {
             return insets;
         });
 
-        langSelector.setOptions(Lang.languageNames());
-        langSelector.setIndex(ZdSettings.lang);
-        langSelector.setListener(i -> {
-            ZdSettings.lang = i;
-            ZdSettings.save(this);
-            applyLanguage();
-        });
+        languageButton.setLanguage(ZdSettings.lang);
+        languageButton.setOnClickListener(v -> showLanguagePopup(v));
         ZdSettings.writeConfig(this);
 
         btnPickZip.setOnClickListener(v ->
@@ -161,10 +160,54 @@ public class ResourceImportActivity extends AppCompatActivity {
         applyLanguage();
     }
 
-    /** Puts every text of the launcher into the language chosen in the selector. */
+    /** Drop-down with the three languages, opened by the globe button at the top-right corner. */
+    private void showLanguagePopup(View anchor) {
+        if (languagePopup != null && languagePopup.isShowing()) {
+            languagePopup.dismiss();
+            return;
+        }
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackground(ZdUi.roundRect(this, 0xF20A1D15, ZdUi.GOLD, 2f, 16f));
+        int pad = ZdUi.dp(this, 6);
+        box.setPadding(pad, pad, pad, pad);
+
+        for (int i = 0; i < Lang.NAMES.length; i++) {
+            final int lang = i;
+            boolean current = i == ZdSettings.lang;
+            TextView row = new TextView(this);
+            row.setText((current ? "\u2713  " : "     ") + Lang.NAMES[i]);
+            row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+            row.setTypeface(ZdUi.heavy());
+            row.setTextColor(current ? ZdUi.GOLD_LIGHT : ZdUi.CREAM);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setMinHeight(ZdUi.dp(this, 48));
+            row.setMinWidth(ZdUi.dp(this, 210));
+            row.setPadding(ZdUi.dp(this, 14), 0, ZdUi.dp(this, 14), 0);
+            row.setFocusable(true);
+            row.setClickable(true);
+            row.setBackground(ZdUi.roundRect(this, current ? 0x33E9B949 : 0x00000000, 0x00000000, 0f, 10f));
+            row.setOnClickListener(v -> {
+                ZdSettings.lang = lang;
+                ZdSettings.save(this);
+                languagePopup.dismiss();
+                applyLanguage();
+            });
+            box.addView(row, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+
+        languagePopup = new PopupWindow(box, ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT, true);
+        languagePopup.setBackgroundDrawable(new ColorDrawable(0x00000000));
+        languagePopup.setElevation(ZdUi.dp(this, 10));
+        languagePopup.showAsDropDown(anchor, 0, ZdUi.dp(this, 4), Gravity.END);
+    }
+
+    /** Puts every text of the launcher into the language chosen with the globe button. */
     private void applyLanguage() {
         titleView.setSubtitle(Lang.t("title_sub"));
-        languageLabel.setText(Lang.t("language"));
+        languageButton.setLanguage(ZdSettings.lang);
         sectionImport.setText(Lang.t("section_import"));
         importHelp.setText(Lang.t("import_help"));
         sectionSave.setText(Lang.t("section_save"));

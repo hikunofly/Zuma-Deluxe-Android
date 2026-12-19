@@ -22,7 +22,7 @@
             android:layout_gravity="center_horizontal"
             android:orientation="vertical"
             android:paddingLeft="20dp"
-            android:paddingTop="8dp"
+            android:paddingTop="60dp"
             android:paddingRight="20dp"
             android:paddingBottom="76dp">
 
@@ -32,27 +32,10 @@
                 android:layout_height="170dp" />
 
             <TextView
-                android:id="@+id/language_label"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:letterSpacing="0.1"
-                android:text="LANGUAGE"
-                android:textColor="#FFFFE08A"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <io.itch.ksylvestre.zumaportable.ArrowSelector
-                android:id="@+id/lang_selector"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp" />
-
-            <TextView
                 android:id="@+id/status_text"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
+                android:layout_marginTop="6dp"
                 android:gravity="center"
                 android:textColor="#FFFFCC80"
                 android:textSize="15sp"
@@ -139,6 +122,13 @@
                 android:layout_marginTop="8dp" />
         </LinearLayout>
     </ScrollView>
+
+    <io.itch.ksylvestre.zumaportable.LanguageButton
+        android:id="@+id/language_button"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_gravity="top|end"
+        android:layout_margin="10dp" />
 
     <io.itch.ksylvestre.zumaportable.RgbTextView
         android:id="@+id/credit_rgb"
