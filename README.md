@@ -1,4 +1,4 @@
-# PvZ-Portable
+# Zuma Deluxe Android
 
 <div align="center">
   <img src="icon-readme.png" alt="PvZ-Portable" width="450">
