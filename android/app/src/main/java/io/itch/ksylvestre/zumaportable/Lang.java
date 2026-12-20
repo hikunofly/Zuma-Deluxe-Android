@@ -38,6 +38,13 @@ final class Lang {
         p("export_success", "Save data exported successfully!", "Data simpan berhasil diekspor!", "¡Partidas exportadas!");
         p("export_failed", "Export failed: %s", "Ekspor gagal: %s", "Error al exportar: %s");
         p("no_save_data", "No save data found to export.", "Tidak ada data simpan untuk diekspor.", "No hay partidas para exportar.");
+        p("update_title", "UPDATE AVAILABLE", "PEMBARUAN TERSEDIA", "ACTUALIZACIÓN DISPONIBLE");
+        p("update_message", "Version %1$s is available (you have %2$s). Open the GitHub release page to download it?",
+                            "Versi %1$s tersedia (kamu memakai %2$s). Buka halaman rilis GitHub untuk mengunduhnya?",
+                            "La versión %1$s está disponible (tienes la %2$s). ¿Abrir la página de la versión en GitHub para descargarla?");
+        p("update_now", "Update", "Perbarui", "Actualizar");
+        p("update_later", "Later", "Nanti", "Más tarde");
+        p("update_banner", "Update available: v%s - tap to open the download page", "Pembaruan tersedia: v%s - ketuk untuk membuka halaman unduhan", "Actualización disponible: v%s - toca para abrir la descarga");
         p("copyright",
             "Copyright Notice:\nZuma and Zuma Deluxe are trademarks and copyrights of PopCap Games / Electronic Arts (EA). This repository does not include any copyrighted game assets. You must provide your own legally obtained game data files to play. This project is non-commercial and is not affiliated with PopCap Games or EA.",
             "Pemberitahuan Hak Cipta:\nZuma dan Zuma Deluxe adalah merek dagang dan hak cipta PopCap Games / Electronic Arts (EA). Repositori ini tidak menyertakan aset game berhak cipta apa pun. Kamu harus menyediakan file data game milikmu sendiri yang diperoleh secara legal untuk bermain. Proyek ini bersifat nonkomersial dan tidak berafiliasi dengan PopCap Games maupun EA.",
@@ -48,8 +55,8 @@ final class Lang {
         p("mod_language", "LANGUAGE", "BAHASA", "IDIOMA");
         p("mod_aspect", "ASPECT RATIO", "RASIO ASPEK", "RELACIÓN DE ASPECTO");
         p("aspect_original", "Original (4:3)", "Asli (4:3)", "Original (4:3)");
-        p("aspect_169", "Widescreen 16:9", "Layar lebar 16:9", "Panorámico 16:9");
-        p("aspect_stretch", "Full screen (widescreen)", "Layar penuh (layar lebar)", "Pantalla completa (panorámico)");
+        p("aspect_169", "16:9", "16:9", "16:9");
+        p("aspect_stretch", "Full screen", "Layar penuh", "Pantalla completa");
         p("mod_resolution", "RENDER RESOLUTION", "RESOLUSI RENDER", "RESOLUCIÓN DE RENDER");
         p("res_auto", "Auto (Native)", "Otomatis (Asli)", "Auto (Nativa)");
         p("mod_texture", "TEXTURE QUALITY", "KUALITAS TEKSTUR", "CALIDAD DE TEXTURAS");

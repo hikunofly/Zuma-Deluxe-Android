@@ -41,6 +41,19 @@
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
+            <TextView
+                android:id="@+id/update_banner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:clickable="true"
+                android:gravity="center"
+                android:padding="7dp"
+                android:textColor="#FF38E1C8"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
             <ProgressBar
                 android:id="@+id/progress_bar"
                 style="?android:attr/progressBarStyle"
@@ -121,10 +134,35 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp" />
 
-            <Space
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_weight="1" />
+                android:layout_weight="1"
+                android:gravity="center"
+                android:minHeight="58dp"
+                android:orientation="horizontal"
+                android:paddingTop="12dp">
+
+                <Button
+                    android:id="@+id/btn_github"
+                    style="@style/ZdButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginRight="6dp"
+                    android:layout_weight="1"
+                    android:text="GitHub"
+                    android:textAllCaps="false" />
+
+                <Button
+                    android:id="@+id/btn_telegram"
+                    style="@style/ZdButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="6dp"
+                    android:layout_weight="1"
+                    android:text="Telegram"
+                    android:textAllCaps="false" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/copyright_text"

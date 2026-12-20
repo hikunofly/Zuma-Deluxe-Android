@@ -40,7 +40,6 @@ public class ModMenuView extends FrameLayout {
     private final TextView[] labels = new TextView[ROW_KEYS.length];
     private final ArrowSelector[] selectors = new ArrowSelector[ROW_KEYS.length];
     private final LinearLayout[] boxes = new LinearLayout[ROW_KEYS.length];
-    private final TextView noteText;
     private final TextView hintText;
     private final TextView controlsText;
     private final Button closeBtn;
@@ -117,16 +116,13 @@ public class ModMenuView extends FrameLayout {
             list.addView(box, blp);
         }
 
-        noteText = ZdUi.label(c, "", 11f, 0xFFB9C9BE);
-        noteText.setTypeface(android.graphics.Typeface.DEFAULT);
-        noteText.setLetterSpacing(0f);
         hintText = ZdUi.label(c, "", 11f, ZdUi.CYAN);
         hintText.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         hintText.setLetterSpacing(0f);
         controlsText = ZdUi.label(c, "", 11f, 0xFFB9C9BE);
         controlsText.setTypeface(android.graphics.Typeface.DEFAULT);
         controlsText.setLetterSpacing(0f);
-        for (TextView t : new TextView[]{noteText, hintText, controlsText}) {
+        for (TextView t : new TextView[]{hintText, controlsText}) {
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             tlp.topMargin = ZdUi.dp(c, 8);
             tlp.leftMargin = ZdUi.dp(c, 10);
@@ -237,7 +233,6 @@ public class ModMenuView extends FrameLayout {
         selectors[3].setIndex(ZdSettings.tex);
         selectors[4].setOptions(Lang.audioOptions());
         selectors[4].setIndex(ZdSettings.audio);
-        noteText.setText(Lang.t("mod_note_lang"));
         hintText.setText(Lang.t("mod_hint"));
         controlsText.setText(Lang.t("mod_controls"));
         closeBtn.setText(Lang.t("mod_close").toUpperCase());

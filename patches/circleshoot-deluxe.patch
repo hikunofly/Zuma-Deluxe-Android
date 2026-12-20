@@ -1,8 +1,70 @@
+diff --git a/source/CircleShoot/CircleDialog.cpp b/source/CircleShoot/CircleDialog.cpp
+index 6702d18..9b3d11f 100644
+--- a/source/CircleShoot/CircleDialog.cpp
++++ b/source/CircleShoot/CircleDialog.cpp
+@@ -1,6 +1,8 @@
+ #include "Zuma_Prefix.pch"
+ 
+ #include <SexyAppFramework/SexyAppBase.h>
++#include <SexyAppFramework/DialogButton.h>
++#include <SexyAppFramework/Font.h>
+ 
+ #include "CircleDialog.h"
+ #include "Res.h"
+@@ -17,6 +19,7 @@ CircleDialog::CircleDialog(Image *theComponentImage, Image *theButtonComponentIm
+     : Dialog(theComponentImage, theButtonComponentImage, theId, isModal, theDialogHeader, theDialogLines, theDialogFooter, theButtonMode)
+ {
+     mHasGodHead = hasGodHead;
++    mCenterHeader = false;
+     if (hasGodHead)
+     {
+         mBackgroundInsets = Insets(0, 80, 0, 0);
+@@ -49,7 +52,27 @@ int CircleDialog::GetWidth()
+ 
+ void CircleDialog::Draw(Graphics *g)
+ {
+-    Dialog::Draw(g);
++    if (mCenterHeader)
++    {
++        EnsureFonts();
++        Rect aBoxRect(mBackgroundInsets.mLeft, mBackgroundInsets.mTop,
++                      mWidth - mBackgroundInsets.mLeft - mBackgroundInsets.mRight,
++                      mHeight - mBackgroundInsets.mTop - mBackgroundInsets.mBottom);
++        if (mComponentImage != NULL)
++            g->DrawImageBox(aBoxRect, mComponentImage);
++
++        // the question sits exactly in the middle of the free area between the top of the box and the buttons
++        int aTop = mBackgroundInsets.mTop + mContentInsets.mTop;
++        int aBottom = (mYesButton != NULL) ? (mYesButton->mY - mY) : (mHeight - mBackgroundInsets.mBottom - mContentInsets.mBottom);
++        g->SetFont(mHeaderFont);
++        g->SetColor(mColors[COLOR_HEADER]);
++        int aBaseline = aTop + (aBottom - aTop - mHeaderFont->GetHeight()) / 2 + mHeaderFont->GetAscent();
++        WriteCenteredLine(g, aBaseline, mDialogHeader);
++    }
++    else
++    {
++        Dialog::Draw(g);
++    }
+ 
+     if (mHasGodHead)
+     {
+diff --git a/source/CircleShoot/CircleDialog.h b/source/CircleShoot/CircleDialog.h
+index 094c5b8..9e0e512 100644
+--- a/source/CircleShoot/CircleDialog.h
++++ b/source/CircleShoot/CircleDialog.h
+@@ -14,6 +14,7 @@ namespace Sexy
+     {
+     public:
+         bool mHasGodHead;
++        bool mCenterHeader; // draw only the header, centered in the box (quit question)
+ 
+         CircleDialog(Image *theComponentImage, Image *theButtonComponentImage,
+                      int theId, bool isModal, const SexyString &theDialogHeader,
 diff --git a/source/CircleShoot/CircleShootApp.cpp b/source/CircleShoot/CircleShootApp.cpp
-index 945461a..11776ab 100644
+index 945461a..ae02ae5 100644
 --- a/source/CircleShoot/CircleShootApp.cpp
 +++ b/source/CircleShoot/CircleShootApp.cpp
-@@ -37,6 +37,15 @@
+@@ -37,6 +37,16 @@
  #include "HelpScreen.h"
  #include "LevelParser.h"
  #include "ProfileMgr.h"
@@ -15,10 +77,11 @@ index 945461a..11776ab 100644
 +extern int gZdAudio;
 +extern void ZdReloadSettings();
 +extern void ZdSetAudioMode(int mode);
++extern void ZdQuitApp();
  #include "HighScoreMgr.h"
  #include "WidgetMover.h"
  #include "WorkerThread.h"
-@@ -237,6 +246,23 @@ void CircleShootApp::UpdateFrames()
+@@ -237,6 +247,27 @@ void CircleShootApp::UpdateFrames()
      SexyAppBase::UpdateFrames();
      mWidgetMover->Update();
  
@@ -30,7 +93,11 @@ index 945461a..11776ab 100644
 +        gZdDirty = 0;
 +        ZdReloadSettings();
 +        if (gZdLanguage != gZdLangApplied)
++        {
 +            ZdSetLanguage(gZdLanguage);
++            if (mMainMenu != NULL)
++                mMainMenu->RefreshLanguage(); // texts that were built when the menu was created
++        }
 +        ZdSetAudioMode(gZdAudio);
 +        if (mGLInterface != NULL && mWidgetManager != NULL)
 +        {
@@ -42,7 +109,45 @@ index 945461a..11776ab 100644
      if (mBoard && mController)
      {
          int dir = 0;
-@@ -1840,6 +1866,17 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
+@@ -682,7 +713,11 @@ void CircleShootApp::FinishConfirmQuitDialog(bool confirm)
+ 
+     if (confirm)
+     {
++#if defined(__ANDROID__)
++        ZdQuitApp();
++#else
+         Shutdown();
++#endif
+     }
+ }
+ 
+@@ -965,10 +1000,14 @@ void CircleShootApp::FinishUpdateDialogs(int theDialogId, bool confirm)
+ 
+ void CircleShootApp::DoConfirmQuitDialog()
+ {
+-    // HACK: black window left around after quitting android
+-    // disable this and just rely on the user swiping the app away instead
+ #if !defined(__ANDROID__)
+     DoDialog(DialogType_ConfirmQuit, true, LS(STRING_ID_QUIT_ZUMA_QM), LS(STRING_ID_QUIT_THE_GAME_QM), "", Dialog::BUTTONS_YES_NO);
++#else
++    // Android: a one-line question centered in the box, Yes / No (the app is closed through the activity)
++    Dialog *aDialog = DoDialog(DialogType_ConfirmQuit, true, ZdQuitQuestion(), "", "", Dialog::BUTTONS_YES_NO);
++    CircleDialog *aCircle = dynamic_cast<CircleDialog*>(aDialog);
++    if (aCircle != NULL)
++        aCircle->mCenterHeader = true;
+ #endif
+ }
+ 
+@@ -1334,6 +1373,8 @@ void CircleShootApp::ShowCreditsScreen(bool happyEnd)
+ 
+ void CircleShootApp::ShowMoreGamesScreen()
+ {
++    // "More Games" opens the GitHub profile of the port
++    SDL_OpenURL("https://github.com/hikunofly");
+ }
+ 
+ void CircleShootApp::EndHelpScreen()
+@@ -1840,6 +1881,17 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
          }
      }
      
@@ -60,7 +165,7 @@ index 945461a..11776ab 100644
      if (mBoard &&
          mBoard->mPauseCount == 0 &&
          mBoard->mDialogCount == 0 &&
-@@ -1868,8 +1905,10 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
+@@ -1868,8 +1920,10 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
                      DoOptionsDialog();
                  }
              }
@@ -72,7 +177,7 @@ index 945461a..11776ab 100644
                  if (mBoard->mTransitionMgr->mState == TransitionState_LevelBegin)
                  {
                      mBoard->mSoundMgr->KillAllSounds();
-@@ -1877,7 +1916,8 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
+@@ -1877,7 +1931,8 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
                  }
                  else
                  {
@@ -82,7 +187,7 @@ index 945461a..11776ab 100644
                      {
                          bool aCanFire = true;
                          for (int i = 0; i < mBoard->mNumCurves; i++)
-@@ -1896,8 +1936,9 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
+@@ -1896,8 +1951,9 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
                      }
                  }
              }
@@ -93,7 +198,7 @@ index 945461a..11776ab 100644
                  mBoard->mGun->SwapBullets();
              }
              else if (ev->cbutton.button == SDL_CONTROLLER_BUTTON_DPAD_DOWN ||
-@@ -1919,6 +1960,33 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
+@@ -1919,6 +1975,33 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
              aTempleCompleteClickable = true;
          }
          
@@ -128,10 +233,19 @@ index 945461a..11776ab 100644
          {
              Direction dir = (ev->cbutton.button == SDL_CONTROLLER_BUTTON_DPAD_LEFT) ? Direction_Left :
 diff --git a/source/CircleShoot/LoadingScreen.cpp b/source/CircleShoot/LoadingScreen.cpp
-index cf95c4b..f0f52e9 100644
+index cf95c4b..2741c2d 100644
 --- a/source/CircleShoot/LoadingScreen.cpp
 +++ b/source/CircleShoot/LoadingScreen.cpp
-@@ -157,6 +157,12 @@ void LoadingScreen::ButtonDepress(int theId)
+@@ -146,6 +146,8 @@ void LoadingScreen::SyncRegistrationStuff()
+ 
+ void LoadingScreen::ButtonDepress(int theId)
+ {
++    gSexyAppBase->PlaySample(Sexy::SOUND_BUTTON1);
++
+     if (theId != 0)
+     {
+         if (theId == 1)
+@@ -157,6 +159,12 @@ void LoadingScreen::ButtonDepress(int theId)
      }
  }
  
@@ -157,7 +271,7 @@ index a8fe22b..269a327 100644
          void SyncRegistrationStuff();
      };
 diff --git a/source/CircleShoot/Localization.cpp b/source/CircleShoot/Localization.cpp
-index c97067c..058e8ba 100644
+index c97067c..38ab659 100644
 --- a/source/CircleShoot/Localization.cpp
 +++ b/source/CircleShoot/Localization.cpp
 @@ -236,6 +236,27 @@ static const char *GetLocalizationIdString(int string_id)
@@ -197,7 +311,7 @@ index c97067c..058e8ba 100644
      
      // validate defaults.xml
      if (0)
-@@ -698,3 +721,13 @@ const char *Sexy::gGauntletStages(int stage)
+@@ -698,3 +721,24 @@ const char *Sexy::gGauntletStages(int stage)
             (stage == 2) ? LS(STRING_ID_JAGUAR) : 
             (stage == 3) ? LS(STRING_ID_SUNGOD) : "???";
  }
@@ -211,21 +325,33 @@ index c97067c..058e8ba 100644
 +    for (int i = 0; i < STRING_ID_count; i++)
 +        STRINGS[i] = NULL;
 +}
++
++const char *ZdQuitQuestion()
++{
++    ZdLoadSettings();
++    switch (gZdLanguage)
++    {
++    case 1:  return "Mau Keluar?";
++    case 2:  return "Quieres Salir?";
++    default: return "Wanna Exit?";
++    }
++}
 diff --git a/source/CircleShoot/Localization.h b/source/CircleShoot/Localization.h
-index a8bc24b..f236031 100644
+index a8bc24b..6c3c329 100644
 --- a/source/CircleShoot/Localization.h
 +++ b/source/CircleShoot/Localization.h
-@@ -224,6 +224,7 @@ enum
+@@ -224,6 +224,8 @@ enum
  };
  
  void SetupLocalizations();
 +void ZdSetLanguage(int lang); // 0 = English, 1 = Indonesian, 2 = Spanish
++const char *ZdQuitQuestion(); // question of the quit dialog in the current language
  const char *LS(int string_id);
  
  #endif
 diff --git a/source/CircleShoot/LocalizationZd.inc b/source/CircleShoot/LocalizationZd.inc
 new file mode 100644
-index 0000000..09f93f9
+index 0000000..884c1f5
 --- /dev/null
 +++ b/source/CircleShoot/LocalizationZd.inc
 @@ -0,0 +1,180 @@
@@ -313,7 +439,7 @@ index 0000000..09f93f9
 +    { STRING_ID_DONT_SHOW_THIS_SCREEN_AT_STARTUP, "Jangan tampilkan layar ini saat memulai.", "No mostrar esta pantalla al iniciar." },
 +    { STRING_ID_CLICK_HERE_TO_PLAY, "Ketuk di Sini untuk Main!", "Toca Aqui para Jugar!" },
 +    { STRING_ID_CLICK_HERE_TO_REGISTER, "Ketuk di Sini untuk Mendaftar!", "Toca Aqui para Registrarte!" },
-+    { STRING_ID_IF_THIS_IS_NOT_YOU, "Jika ini bukan kamu, ketuk di sini.", "Si no eres tu, toca aqui." },
++    { STRING_ID_IF_THIS_IS_NOT_YOU, "Kalau ini bukan kamu, ketuk di sini.", "Si no eres tu, toca aqui." },
 +    { STRING_ID_WELCOME_TO_ZUMA, "Selamat Datang di Zuma", "Bienvenido a Zuma" },
 +    { STRING_ID_BACK_TO_MAIN_MENU, "Kembali ke Menu Utama", "Volver al Menu Principal" },
 +    { STRING_ID_MENU, "MENU", "MENU" },
@@ -409,12 +535,55 @@ index 0000000..09f93f9
 +    { STRING_ID_LVL, "LVL", "NVL" },
 +};
 +static const int ZD_TR_COUNT = (int)(sizeof(ZD_TR) / sizeof(ZD_TR[0]));
+diff --git a/source/CircleShoot/MainMenu.cpp b/source/CircleShoot/MainMenu.cpp
+index 9da4e5d..aa9016d 100644
+--- a/source/CircleShoot/MainMenu.cpp
++++ b/source/CircleShoot/MainMenu.cpp
+@@ -145,6 +145,18 @@ void MainMenu::RemovedFromManager(WidgetManager *theWidgetManager)
+     theWidgetManager->RemoveWidget(mMainMenuOverlay);
+ }
+ 
++void MainMenu::RefreshLanguage()
++{
++    mNotYouLink->mLabel = LS(STRING_ID_IF_THIS_IS_NOT_YOU);
++    int aTextWidth = Sexy::FONT_MAIN10->StringWidth(mNotYouLink->mLabel) + 20;
++    mNotYouLink->Resize(
++        (CIRCLE_WINDOW_WIDTH - aTextWidth) / 2,
++        30,
++        aTextWidth,
++        (Sexy::FONT_MAIN10->GetHeight() + 20));
++    MarkDirty();
++}
++
+ void MainMenu::ButtonDepress(int theId)
+ {
+     CircleShootApp *app = GetCircleShootApp();
+@@ -167,6 +179,7 @@ void MainMenu::ButtonDepress(int theId)
+         app->DoConfirmQuitDialog();
+         break;
+     case 5:
++        gSexyAppBase->PlaySample(Sexy::SOUND_BUTTON1);
+         app->DoUserDialog();
+         break;
+     default:
+diff --git a/source/CircleShoot/MainMenu.h b/source/CircleShoot/MainMenu.h
+index 8448111..60b4399 100644
+--- a/source/CircleShoot/MainMenu.h
++++ b/source/CircleShoot/MainMenu.h
+@@ -63,6 +63,7 @@ namespace Sexy
+         CircleButton *mOptionsButton;
+         CircleButton *mMoreGamesButton;
+         CircleButton *mQuitButton;
++        void RefreshLanguage();
+         HyperlinkWidget *mNotYouLink;
+         MainMenuOverlay *mMainMenuOverlay;
+         MemoryImage *mEyesImage;
 diff --git a/source/CircleShoot/ZdSettings.cpp b/source/CircleShoot/ZdSettings.cpp
 new file mode 100644
-index 0000000..46a2259
+index 0000000..6dc3a72
 --- /dev/null
 +++ b/source/CircleShoot/ZdSettings.cpp
-@@ -0,0 +1,102 @@
+@@ -0,0 +1,120 @@
 +// Zuma Deluxe Android
 +// Settings shared between the Java launcher / mod menu and the game.
 +// The Java side writes "zuma_deluxe_settings.cfg" (key=value lines) into the game folder
@@ -427,6 +596,7 @@ index 0000000..46a2259
 +
 +#ifdef __ANDROID__
 +#include <jni.h>
++#include <SDL_system.h>
 +extern std::string android_data_path;
 +#endif
 +
@@ -517,3 +687,20 @@ index 0000000..46a2259
 +    return (jint)gZdScreen;
 +}
 +#endif
++
++// Closes the app cleanly (activity and task) after the player confirmed the quit question.
++void ZdQuitApp()
++{
++#ifdef __ANDROID__
++    JNIEnv *env = (JNIEnv *)SDL_AndroidGetJNIEnv();
++    jobject activity = (jobject)SDL_AndroidGetActivity();
++    if (env == NULL || activity == NULL)
++        return;
++    jclass cls = env->GetObjectClass(activity);
++    jmethodID finish = env->GetMethodID(cls, "finishAndRemoveTask", "()V");
++    if (finish != NULL)
++        env->CallVoidMethod(activity, finish);
++    env->DeleteLocalRef(cls);
++    env->DeleteLocalRef(activity);
++#endif
++}

@@ -21,6 +21,8 @@
 
 package io.itch.ksylvestre.zumaportable;
 
+import android.app.Dialog;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
@@ -30,6 +32,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -58,6 +61,9 @@ import java.util.zip.ZipInputStream;
  * No runtime storage permissions required.
  */
 public class ResourceImportActivity extends AppCompatActivity {
+    static final String LINK_GITHUB = "https://github.com/hikunofly";
+    static final String LINK_TELEGRAM = "https://t.me/hikunofly";
+    private ZdSfx sfx;
     static final String ACTION_SHOW_LAUNCHER = "io.itch.ksylvestre.zumaportable.SHOW_LAUNCHER";
 
     private static final String TAG = "ResImport";
@@ -76,6 +82,9 @@ public class ResourceImportActivity extends AppCompatActivity {
     private LanguageButton languageButton;
     private TextView copyrightText;
     private PopupWindow languagePopup;
+    private TextView updateBanner;
+    private Dialog updateDialog;
+    private boolean startGameAfterUpdateDialog = false;
     private TextView sectionImport;
     private TextView importHelp;
     private TextView sectionSave;
@@ -115,10 +124,14 @@ public class ResourceImportActivity extends AppCompatActivity {
 
         // Once the game data is imported the app opens straight into the game. The launcher
         // (language, import, save data) stays available from the long-press shortcut of the app icon.
-        if (!ACTION_SHOW_LAUNCHER.equals(getIntent().getAction()) && hasResources()) {
+        final boolean showLauncher = ACTION_SHOW_LAUNCHER.equals(getIntent().getAction());
+        final boolean updatePending = ZdUpdate.hasPending(this);
+        if (!showLauncher && hasResources() && !updatePending) {
+            ZdUpdate.checkAsync(getApplicationContext(), null); // the answer is shown the next time the app opens
             launchGame();
             return;
         }
+        startGameAfterUpdateDialog = !showLauncher && hasResources();
         setContentView(R.layout.activity_resource_import);
 
         statusText    = findViewById(R.id.status_text);
@@ -132,6 +145,21 @@ public class ResourceImportActivity extends AppCompatActivity {
         titleView     = findViewById(R.id.title_view);
         languageButton = findViewById(R.id.language_button);
         copyrightText = findViewById(R.id.copyright_text);
+        updateBanner  = findViewById(R.id.update_banner);
+        updateBanner.setBackground(ZdUi.roundRect(this, 0x3338E1C8, ZdUi.CYAN, 1.5f, 10f));
+        updateBanner.setOnClickListener(v -> openReleasePage());
+
+        Button btnGithub = findViewById(R.id.btn_github);
+        Button btnTelegram = findViewById(R.id.btn_telegram);
+        btnGithub.setOnClickListener(v -> openLink(LINK_GITHUB));
+        btnTelegram.setOnClickListener(v -> openLink(LINK_TELEGRAM));
+
+        // every touch on an option plays the click sound of the game
+        sfx = new ZdSfx(this);
+        for (View v : new View[]{btnPickZip, btnPickDir, btnExportSave, btnImportSaveZip, btnImportSaveDir,
+                btnLaunchGame, languageButton, updateBanner, btnGithub, btnTelegram}) {
+            sfx.attach(v);
+        }
         sectionImport = findViewById(R.id.section_import);
         importHelp    = findViewById(R.id.import_help);
         sectionSave   = findViewById(R.id.section_save);
@@ -169,6 +197,131 @@ public class ResourceImportActivity extends AppCompatActivity {
         btnLaunchGame.setOnClickListener(v -> launchGame());
 
         applyLanguage();
+
+        if (updatePending) showUpdateDialog();
+        ZdUpdate.checkAsync(getApplicationContext(), () -> runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            refreshUpdateBanner();
+            if (ZdUpdate.hasPending(this) && updateDialog == null) showUpdateDialog();
+        }));
+    }
+
+    // ------------------------------------------------------------------ update notice
+
+    private void refreshUpdateBanner() {
+        if (updateBanner == null) return;
+        if (ZdUpdate.isUpdateKnown(this)) {
+            updateBanner.setText(String.format(Lang.t("update_banner"), ZdUpdate.displayVersion(ZdUpdate.latestVersion(this))));
+            updateBanner.setVisibility(View.VISIBLE);
+        } else {
+            updateBanner.setVisibility(View.GONE);
+        }
+    }
+
+    private void openLink(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (ActivityNotFoundException e) {
+            Log.w(TAG, "No app to open " + url, e);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (sfx != null) sfx.release();
+        super.onDestroy();
+    }
+
+    private void openReleasePage() {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(ZdUpdate.releaseUrl(this))));
+        } catch (ActivityNotFoundException e) {
+            Log.w(TAG, "No browser to open the release page", e);
+        }
+    }
+
+    /** Dialog in the look of the game: "Update" opens the GitHub release page, "Later" goes on to the game. */
+    private void showUpdateDialog() {
+        if (updateDialog != null && updateDialog.isShowing()) return;
+        final String latest = ZdUpdate.displayVersion(ZdUpdate.latestVersion(this));
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackground(ZdUi.roundRect(this, 0xF20A1D15, ZdUi.GOLD, 2.5f, 18f));
+        box.setPadding(ZdUi.dp(this, 20), ZdUi.dp(this, 16), ZdUi.dp(this, 20), ZdUi.dp(this, 16));
+
+        TextView title = new TextView(this);
+        title.setText(Lang.t("update_title"));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
+        title.setTypeface(ZdUi.heavy());
+        title.setGravity(Gravity.CENTER);
+        ZdUi.goldText(title);
+        box.addView(title, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView msg = new TextView(this);
+        msg.setText(String.format(Lang.t("update_message"), latest, ZdUpdate.installedVersion(this)));
+        msg.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        msg.setTextColor(ZdUi.CREAM);
+        msg.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        mlp.topMargin = ZdUi.dp(this, 12);
+        box.addView(msg, mlp);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        Button later = new Button(this);
+        later.setText(Lang.t("update_later"));
+        later.setBackgroundResource(R.drawable.zd_btn_stone);
+        later.setTextColor(ZdUi.CREAM);
+        later.setTypeface(ZdUi.heavy());
+        later.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        later.setStateListAnimator(null);
+        Button now = new Button(this);
+        now.setText(Lang.t("update_now"));
+        now.setBackgroundResource(R.drawable.zd_btn_gold);
+        now.setTextColor(0xFF3B1D00);
+        now.setTypeface(ZdUi.heavy());
+        now.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        now.setStateListAnimator(null);
+        LinearLayout.LayoutParams b1 = new LinearLayout.LayoutParams(0, ZdUi.dp(this, 46), 1f);
+        b1.rightMargin = ZdUi.dp(this, 6);
+        LinearLayout.LayoutParams b2 = new LinearLayout.LayoutParams(0, ZdUi.dp(this, 46), 1f);
+        b2.leftMargin = ZdUi.dp(this, 6);
+        row.addView(later, b1);
+        row.addView(now, b2);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rlp.topMargin = ZdUi.dp(this, 16);
+        box.addView(row, rlp);
+
+        Dialog d = new Dialog(this);
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        d.setContentView(box);
+        d.setCanceledOnTouchOutside(false);
+        if (d.getWindow() != null) {
+            d.getWindow().setBackgroundDrawable(new ColorDrawable(0x00000000));
+            int w = Math.min(ZdUi.dp(this, 340), (int) (getResources().getDisplayMetrics().widthPixels * 0.9f));
+            d.getWindow().setLayout(w, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        if (sfx != null) {
+            sfx.attach(later);
+            sfx.attach(now);
+        }
+        now.setOnClickListener(v -> {
+            openReleasePage();
+            d.dismiss();
+        });
+        later.setOnClickListener(v -> d.cancel());
+        d.setOnCancelListener(x -> {
+            ZdUpdate.snooze(this);
+            updateDialog = null;
+            if (startGameAfterUpdateDialog && hasResources()) launchGame();
+        });
+        d.setOnDismissListener(x -> updateDialog = null);
+        updateDialog = d;
+        d.show();
     }
 
     /** Drop-down with the three languages, opened by the globe button at the top-right corner. */
@@ -197,6 +350,7 @@ public class ResourceImportActivity extends AppCompatActivity {
             row.setPadding(ZdUi.dp(this, 14), 0, ZdUi.dp(this, 14), 0);
             row.setFocusable(true);
             row.setClickable(true);
+            if (sfx != null) sfx.attach(row);
             row.setBackground(ZdUi.roundRect(this, current ? 0x33E9B949 : 0x00000000, 0x00000000, 0f, 10f));
             row.setOnClickListener(v -> {
                 ZdSettings.lang = lang;
@@ -229,6 +383,7 @@ public class ResourceImportActivity extends AppCompatActivity {
         btnImportSaveDir.setText(Lang.t("btn_import_save_dir"));
         btnLaunchGame.setText(Lang.t("btn_launch_game"));
         copyrightText.setText(Lang.t("copyright"));
+        refreshUpdateBanner();
         refreshStatus();
     }
 
