@@ -1,25 +1,24 @@
 diff --git a/source/CircleShoot/CircleShootApp.cpp b/source/CircleShoot/CircleShootApp.cpp
-index 945461a..c8674e4 100644
+index 945461a..11776ab 100644
 --- a/source/CircleShoot/CircleShootApp.cpp
 +++ b/source/CircleShoot/CircleShootApp.cpp
-@@ -37,6 +37,16 @@
+@@ -37,6 +37,15 @@
  #include "HelpScreen.h"
  #include "LevelParser.h"
  #include "ProfileMgr.h"
 +
-+// Zuma Duluxe Android: settings from the launcher / mod menu (see ZdSettings.cpp)
++// Zuma Deluxe Android: settings from the launcher / mod menu (see ZdSettings.cpp)
 +extern volatile int gZdDirty;
 +extern volatile int gZdScreen;
 +extern int gZdLanguage;
 +extern int gZdLangApplied;
-+extern int gZdShowFps;
 +extern int gZdAudio;
 +extern void ZdReloadSettings();
 +extern void ZdSetAudioMode(int mode);
  #include "HighScoreMgr.h"
  #include "WidgetMover.h"
  #include "WorkerThread.h"
-@@ -237,6 +247,24 @@ void CircleShootApp::UpdateFrames()
+@@ -237,6 +246,23 @@ void CircleShootApp::UpdateFrames()
      SexyAppBase::UpdateFrames();
      mWidgetMover->Update();
  
@@ -30,7 +29,6 @@ index 945461a..c8674e4 100644
 +    {
 +        gZdDirty = 0;
 +        ZdReloadSettings();
-+        mShowFPS = (gZdShowFps != 0);
 +        if (gZdLanguage != gZdLangApplied)
 +            ZdSetLanguage(gZdLanguage);
 +        ZdSetAudioMode(gZdAudio);
@@ -44,7 +42,7 @@ index 945461a..c8674e4 100644
      if (mBoard && mController)
      {
          int dir = 0;
-@@ -1840,6 +1868,17 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
+@@ -1840,6 +1866,17 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
          }
      }
      
@@ -62,7 +60,7 @@ index 945461a..c8674e4 100644
      if (mBoard &&
          mBoard->mPauseCount == 0 &&
          mBoard->mDialogCount == 0 &&
-@@ -1868,8 +1907,10 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
+@@ -1868,8 +1905,10 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
                      DoOptionsDialog();
                  }
              }
@@ -74,7 +72,7 @@ index 945461a..c8674e4 100644
                  if (mBoard->mTransitionMgr->mState == TransitionState_LevelBegin)
                  {
                      mBoard->mSoundMgr->KillAllSounds();
-@@ -1877,7 +1918,8 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
+@@ -1877,7 +1916,8 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
                  }
                  else
                  {
@@ -84,17 +82,18 @@ index 945461a..c8674e4 100644
                      {
                          bool aCanFire = true;
                          for (int i = 0; i < mBoard->mNumCurves; i++)
-@@ -1896,7 +1938,8 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
+@@ -1896,8 +1936,9 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
                      }
                  }
              }
 -            else if (ev->cbutton.button == SDL_CONTROLLER_BUTTON_B)
-+            else if (ev->cbutton.button == SDL_CONTROLLER_BUTTON_B ||
-+                     ev->cbutton.button == SDL_CONTROLLER_BUTTON_LEFTSHOULDER)
++            else if (ev->cbutton.button == SDL_CONTROLLER_BUTTON_LEFTSHOULDER)
              {
++                // LB (Xbox) / L1 (PlayStation) changes the color of the ball
                  mBoard->mGun->SwapBullets();
              }
-@@ -1919,6 +1962,33 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
+             else if (ev->cbutton.button == SDL_CONTROLLER_BUTTON_DPAD_DOWN ||
+@@ -1919,6 +1960,33 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
              aTempleCompleteClickable = true;
          }
          
@@ -158,14 +157,14 @@ index a8fe22b..269a327 100644
          void SyncRegistrationStuff();
      };
 diff --git a/source/CircleShoot/Localization.cpp b/source/CircleShoot/Localization.cpp
-index c97067c..a085d14 100644
+index c97067c..058e8ba 100644
 --- a/source/CircleShoot/Localization.cpp
 +++ b/source/CircleShoot/Localization.cpp
 @@ -236,6 +236,27 @@ static const char *GetLocalizationIdString(int string_id)
      }
      return result;
  }
-+// Zuma Duluxe Android: Indonesian / Spanish string tables (generated, see LocalizationZd.inc)
++// Zuma Deluxe Android: Indonesian / Spanish string tables (generated, see LocalizationZd.inc)
 +extern int gZdLanguage;
 +extern void ZdLoadSettings();
 +int gZdLangApplied = -1;
@@ -226,7 +225,7 @@ index a8bc24b..f236031 100644
  #endif
 diff --git a/source/CircleShoot/LocalizationZd.inc b/source/CircleShoot/LocalizationZd.inc
 new file mode 100644
-index 0000000..f587122
+index 0000000..09f93f9
 --- /dev/null
 +++ b/source/CircleShoot/LocalizationZd.inc
 @@ -0,0 +1,180 @@
@@ -310,7 +309,7 @@ index 0000000..f587122
 +    { STRING_ID_LIKE_COLORED_BALLS_ATTRACT, "Bola berwarna sama saling menarik dan bisa memicu reaksi berantai!", "Las bolas del mismo color se atraen y pueden crear reacciones en cadena!" },
 +    { STRING_ID_DONT_LET_THE_BALLS_REACH_THE_SKULL, "Jangan biarkan bola mencapai tengkorak!", "No dejes que las bolas lleguen a la calavera!" },
 +    { STRING_ID_SHOOT_COINS_FOR_EXTRA_POINTS, "Tembak koin untuk poin tambahan!", "Dispara a las monedas para obtener puntos extra!" },
-+    { STRING_ID_RIGHT_MOUSE_BUTTON_WILL_SWAP_THE_BALLS, "Tombol B / L1 / klik kanan menukar bola.", "El boton B / L1 / clic derecho intercambia las bolas." },
++    { STRING_ID_RIGHT_MOUSE_BUTTON_WILL_SWAP_THE_BALLS, "Tombol L1 / LB (atau klik kanan) mengganti warna bola.", "El boton L1 / LB (o clic derecho) cambia el color de la bola." },
 +    { STRING_ID_DONT_SHOW_THIS_SCREEN_AT_STARTUP, "Jangan tampilkan layar ini saat memulai.", "No mostrar esta pantalla al iniciar." },
 +    { STRING_ID_CLICK_HERE_TO_PLAY, "Ketuk di Sini untuk Main!", "Toca Aqui para Jugar!" },
 +    { STRING_ID_CLICK_HERE_TO_REGISTER, "Ketuk di Sini untuk Mendaftar!", "Toca Aqui para Registrarte!" },
@@ -343,7 +342,7 @@ index 0000000..f587122
 +    { STRING_ID_HOW_LONG_CAN_YOU_SURVIVE, "SEBERAPA LAMA KAMU BERTAHAN MELAWAN ARUS TANPA HENTI KEGILAAN ZUMA?", "CUANTO TIEMPO PUEDES SOBREVIVIR A UN FLUJO INFINITO DE LOCURA ZUMAICA?" },
 +    { STRING_ID_FILL_THE_ORANGE_GAUGE, "Isi indikator oranye untuk menyelesaikan level. Tidak ada bola baru yang akan masuk ke layar.", "Llena el medidor naranja para completar un nivel. No entraran mas bolas a la pantalla." },
 +    { STRING_ID_SCORE_POINTS_TO_FILL_THE_ORANGE_GAUGE, "Kumpulkan poin untuk mengisi indikator oranye. Makin banyak poin, makin cepat indikator terisi.", "Consigue puntos para llenar el medidor naranja. Cuantos mas puntos, mas rapido se llena." },
-+    { STRING_ID_CLICK_THE_RIGHT_MOUSE_BUTTON_TO_SWAP, "Tekan tombol B / L1 (atau klik kanan) untuk menukar bola saat ini dengan bola berikutnya.", "Pulsa el boton B / L1 (o clic derecho) para cambiar la bola actual por la siguiente." },
++    { STRING_ID_CLICK_THE_RIGHT_MOUSE_BUTTON_TO_SWAP, "Tekan tombol L1 / LB (atau klik kanan) untuk menukar bola saat ini dengan bola berikutnya.", "Pulsa el boton L1 / LB (o clic derecho) para cambiar la bola actual por la siguiente." },
 +    { STRING_ID_SHOOT_BALLS_THROUGH_A_GAP_TO_SCORE, "Tembak bola melewati celah untuk mendapat bonus celah! Makin kecil celahnya, makin besar bonusnya!", "Dispara bolas por un hueco para conseguir un bono de hueco! Cuanto menor el hueco, mayor el bono!" },
 +    { STRING_ID_CREATE_COMBOS_OF_2_OR_MORE_EXPLOSIONS, "Buat kombo 2 ledakan atau lebih untuk poin besar dan mendorong rantai mundur!", "Crea combos de 2 o mas explosiones para ganar muchos puntos y empujar la curva hacia atras!" },
 +    { STRING_ID_CLOSE_GAPS_BY_PLACING_BALLS_OF_THE_SAME_COLOR, "Tutup celah dengan menaruh bola berwarna sama di kedua sisinya.", "Cierra huecos colocando bolas del mismo color a ambos lados." },
@@ -412,13 +411,13 @@ index 0000000..f587122
 +static const int ZD_TR_COUNT = (int)(sizeof(ZD_TR) / sizeof(ZD_TR[0]));
 diff --git a/source/CircleShoot/ZdSettings.cpp b/source/CircleShoot/ZdSettings.cpp
 new file mode 100644
-index 0000000..f39e20d
+index 0000000..46a2259
 --- /dev/null
 +++ b/source/CircleShoot/ZdSettings.cpp
-@@ -0,0 +1,95 @@
-+// Zuma Duluxe Android
+@@ -0,0 +1,102 @@
++// Zuma Deluxe Android
 +// Settings shared between the Java launcher / mod menu and the game.
-+// The Java side writes "zuma_duluxe_settings.cfg" (key=value lines) into the game folder
++// The Java side writes "zuma_deluxe_settings.cfg" (key=value lines) into the game folder
 +// and calls nativeApplySettings(); the game thread then reloads the file (see CircleShootApp::UpdateFrames).
 +
 +#include <SDL.h>
@@ -435,9 +434,9 @@ index 0000000..f39e20d
 +int gZdAspect = 0;       // 0 = original (4:3), 1 = 16:9, 2 = stretch / full screen
 +int gZdRenderRes = 0;    // 0 = auto (native), 1..7 = 480p, 576p, 720p, 900p, 1080p, 1440p, 2160p
 +int gZdTexQuality = 1;   // 0 = low, 1 = medium (original), 2 = high, 3 = ultra
-+int gZdShowFps = 0;
 +int gZdAudio = 0;        // 0 = auto, 1 = mono, 2 = stereo
 +volatile int gZdDirty = 1; // 1 on start so the first frame applies everything
++volatile int gZdViewport[4] = {0, 0, 0, 0}; // game picture on screen: left, top, width, height (pixels)
 +volatile int gZdScreen = 0; // 0 = other, 1 = intro / loading screen, 2 = main menu (read by the Java mod menu button)
 +
 +static bool sZdLoaded = false;
@@ -452,9 +451,9 @@ index 0000000..f39e20d
 +#ifdef __ANDROID__
 +    if (android_data_path.empty())
 +        return std::string();
-+    return android_data_path + "/zuma_duluxe_settings.cfg";
++    return android_data_path + "/zuma_deluxe_settings.cfg";
 +#else
-+    return "zuma_duluxe_settings.cfg";
++    return "zuma_deluxe_settings.cfg";
 +#endif
 +}
 +
@@ -480,7 +479,6 @@ index 0000000..f39e20d
 +        else if (strcmp(key, "aspect") == 0)  gZdAspect = ZdClamp(val, 0, 2);
 +        else if (strcmp(key, "res") == 0)     gZdRenderRes = ZdClamp(val, 0, 7);
 +        else if (strcmp(key, "tex") == 0)     gZdTexQuality = ZdClamp(val, 0, 3);
-+        else if (strcmp(key, "fps") == 0)     gZdShowFps = ZdClamp(val, 0, 1);
 +        else if (strcmp(key, "audio") == 0)   gZdAudio = ZdClamp(val, 0, 2);
 +    }
 +    fclose(f);
@@ -501,6 +499,14 @@ index 0000000..f39e20d
 +    (void)env;
 +    (void)thiz;
 +    gZdDirty = 1;
++}
++
++extern "C" JNIEXPORT void JNICALL
++Java_io_itch_ksylvestre_zumaportable_ZumaPortableActivity_nativeGetViewport(JNIEnv *env, jobject thiz, jintArray out)
++{
++    (void)thiz;
++    jint v[4] = { gZdViewport[0], gZdViewport[1], gZdViewport[2], gZdViewport[3] };
++    env->SetIntArrayRegion(out, 0, 4, v);
 +}
 +
 +extern "C" JNIEXPORT jint JNICALL

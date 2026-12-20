@@ -49,7 +49,8 @@ public class ZumaPortableActivity extends SDLActivity {
     private static final String TAG = "ZumaPortable";
 
     private ModMenuView modMenu;
-    private TextView modButton;
+    private MenuIconButton modButton;
+    private final int[] viewport = new int[4];
 
     // the mod menu is only offered on the game's main menu (screen code 2 reported by the native game)
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
@@ -63,6 +64,12 @@ public class ZumaPortableActivity extends SDLActivity {
             } catch (Throwable t) {
                 main = false;
             }
+            try {
+                nativeGetViewport(viewport);
+            } catch (Throwable t) {
+                viewport[2] = 0;
+            }
+            positionModButton();
             if (main != onMainMenu) {
                 onMainMenu = main;
                 updateModButton();
@@ -70,6 +77,29 @@ public class ZumaPortableActivity extends SDLActivity {
             uiHandler.postDelayed(this, 250);
         }
     };
+
+    /** Puts the menu button in the top-right corner of the game picture (not of the whole screen). */
+    private void positionModButton() {
+        if (modButton == null) return;
+        int size = ZdUi.dp(this, 42);
+        int margin = ZdUi.dp(this, 8);
+        int left;
+        int top;
+        if (viewport[2] > 0 && viewport[3] > 0) {
+            left = viewport[0] + viewport[2] - size - margin;
+            top = viewport[1] + margin;
+        } else {
+            left = getResources().getDisplayMetrics().widthPixels - size - margin;
+            top = margin;
+        }
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) modButton.getLayoutParams();
+        if (lp.leftMargin != left || lp.topMargin != top) {
+            lp.gravity = Gravity.TOP | Gravity.START;
+            lp.leftMargin = left;
+            lp.topMargin = top;
+            modButton.setLayoutParams(lp);
+        }
+    }
 
     private void updateModButton() {
         if (modButton == null) return;
@@ -86,6 +116,7 @@ public class ZumaPortableActivity extends SDLActivity {
         // settings from the launcher / mod menu: the native game reads them at start-up
         ZdSettings.load(this);
         ZdSettings.writeConfig(this);
+        ZdImages.apply(this, ZdSettings.lang); // pictures with text in the chosen language, before the game loads them
 
         if (!hasGameResources(extDir)) {
             super.onCreate(savedInstanceState);
@@ -132,18 +163,13 @@ public class ZumaPortableActivity extends SDLActivity {
         root.addView(modMenu, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        modButton = new TextView(this);
-        modButton.setText("MOD");
-        modButton.setGravity(Gravity.CENTER);
-        modButton.setTextColor(ZdUi.GOLD_LIGHT);
-        modButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
-        modButton.setTypeface(ZdUi.heavy());
-        modButton.setBackground(ZdUi.roundRect(this, 0xAA0A1D15, ZdUi.GOLD, 2f, 22f));
-        modButton.setAlpha(0.7f);
+        modButton = new MenuIconButton(this);
+        modButton.setAlpha(0.92f);
         modButton.setOnClickListener(v -> modMenu.open());
         FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(
-            ZdUi.dp(this, 46), ZdUi.dp(this, 46), Gravity.START | Gravity.CENTER_VERTICAL);
-        blp.leftMargin = ZdUi.dp(this, 6);
+            ZdUi.dp(this, 42), ZdUi.dp(this, 42), Gravity.TOP | Gravity.START);
+        blp.leftMargin = getResources().getDisplayMetrics().widthPixels - ZdUi.dp(this, 50);
+        blp.topMargin = ZdUi.dp(this, 8);
         root.addView(modButton, blp);
         modButton.setVisibility(View.GONE); // shown only while the main menu is on screen
         uiHandler.post(screenPoll);
@@ -249,6 +275,7 @@ public class ZumaPortableActivity extends SDLActivity {
 	public native void nativeSetWorkingDir(String path);
     public native void nativeApplySettings();
     public native int nativeGetScreen();
+    public native void nativeGetViewport(int[] out);
 
     @Override
     protected void onDestroy() {

@@ -58,6 +58,8 @@ import java.util.zip.ZipInputStream;
  * No runtime storage permissions required.
  */
 public class ResourceImportActivity extends AppCompatActivity {
+    static final String ACTION_SHOW_LAUNCHER = "io.itch.ksylvestre.zumaportable.SHOW_LAUNCHER";
+
     private static final String TAG = "ResImport";
     private static final int BUFFER_SIZE = 8192;
 
@@ -72,6 +74,7 @@ public class ResourceImportActivity extends AppCompatActivity {
     private Button btnLaunchGame;
     private GoldTitleView titleView;
     private LanguageButton languageButton;
+    private TextView copyrightText;
     private PopupWindow languagePopup;
     private TextView sectionImport;
     private TextView importHelp;
@@ -106,10 +109,17 @@ public class ResourceImportActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         ZdSettings.load(this);
-        setContentView(R.layout.activity_resource_import);
 
         gameDir = getExternalFilesDir(null);
         if (gameDir != null && !gameDir.exists()) gameDir.mkdirs();
+
+        // Once the game data is imported the app opens straight into the game. The launcher
+        // (language, import, save data) stays available from the long-press shortcut of the app icon.
+        if (!ACTION_SHOW_LAUNCHER.equals(getIntent().getAction()) && hasResources()) {
+            launchGame();
+            return;
+        }
+        setContentView(R.layout.activity_resource_import);
 
         statusText    = findViewById(R.id.status_text);
         progressBar   = findViewById(R.id.progress_bar);
@@ -121,13 +131,14 @@ public class ResourceImportActivity extends AppCompatActivity {
         btnLaunchGame = findViewById(R.id.btn_launch_game);
         titleView     = findViewById(R.id.title_view);
         languageButton = findViewById(R.id.language_button);
+        copyrightText = findViewById(R.id.copyright_text);
         sectionImport = findViewById(R.id.section_import);
         importHelp    = findViewById(R.id.import_help);
         sectionSave   = findViewById(R.id.section_save);
 
         // keep the column readable on tablets / landscape and clear of the system bars
         LinearLayout column = findViewById(R.id.content_column);
-        int maxW = ZdUi.dp(this, 520);
+        int maxW = ZdUi.dp(this, 460);
         int screenW = getResources().getDisplayMetrics().widthPixels;
         column.getLayoutParams().width = Math.min(screenW, maxW);
         findViewById(R.id.root).setOnApplyWindowInsetsListener((v, insets) -> {
@@ -147,7 +158,7 @@ public class ResourceImportActivity extends AppCompatActivity {
             dirPicker.launch(null)
         );
         btnExportSave.setOnClickListener(v ->
-            saveExporter.launch("zuma-portable-savedata.zip")
+            saveExporter.launch("zuma-deluxe-savedata.zip")
         );
         btnImportSaveZip.setOnClickListener(v ->
             saveZipImporter.launch(new String[]{"application/zip", "application/x-zip-compressed"})
@@ -217,6 +228,7 @@ public class ResourceImportActivity extends AppCompatActivity {
         btnImportSaveZip.setText(Lang.t("btn_import_save_zip"));
         btnImportSaveDir.setText(Lang.t("btn_import_save_dir"));
         btnLaunchGame.setText(Lang.t("btn_launch_game"));
+        copyrightText.setText(Lang.t("copyright"));
         refreshStatus();
     }
 
@@ -280,6 +292,7 @@ public class ResourceImportActivity extends AppCompatActivity {
 					throw new Exception("Missing properties/resources.xml");
 				}
 				
+                ZdImages.reset(this);
                 runOnUiThread(() -> {
                     Toast.makeText(this, Lang.t("import_success"), Toast.LENGTH_SHORT).show();
                     refreshStatus();
@@ -305,6 +318,8 @@ public class ResourceImportActivity extends AppCompatActivity {
 			String[] relpaths = {
 				"properties/",
 				"fonts/",
+				"images_id/",
+				"images_es/",
 				"images/",
 				"levels/",
 				"music/",
@@ -345,6 +360,7 @@ public class ResourceImportActivity extends AppCompatActivity {
 
                 copyDocumentTree(sourceDir, gameDir);
 
+                ZdImages.reset(this);
                 runOnUiThread(() -> {
                     Toast.makeText(this, Lang.t("import_success"), Toast.LENGTH_SHORT).show();
                     refreshStatus();
@@ -449,6 +465,7 @@ public class ResourceImportActivity extends AppCompatActivity {
 
                 copyDocumentTree(sourceDir, destDir);
 
+                ZdImages.reset(this);
                 runOnUiThread(() -> {
                     Toast.makeText(this, Lang.t("import_success"), Toast.LENGTH_SHORT).show();
                     refreshStatus();
@@ -485,6 +502,7 @@ public class ResourceImportActivity extends AppCompatActivity {
                     }
                     zis.closeEntry();
                 }
+                ZdImages.reset(this);
                 runOnUiThread(() -> {
                     Toast.makeText(this, Lang.t("import_success"), Toast.LENGTH_SHORT).show();
                     refreshStatus();

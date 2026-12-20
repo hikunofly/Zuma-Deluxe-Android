@@ -26,7 +26,7 @@
 #include "SDLSoundInstance.h"
 #include "paklib/PakInterface.h"
 
-// Zuma Duluxe Android: audio output mode from the mod menu (0 = auto, 1 = mono, 2 = stereo)
+// Zuma Deluxe Android: audio output mode from the mod menu (0 = auto, 1 = mono, 2 = stereo)
 extern int gZdAudio;
 extern void ZdLoadSettings();
 

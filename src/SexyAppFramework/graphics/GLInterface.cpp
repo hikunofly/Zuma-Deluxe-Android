@@ -89,11 +89,12 @@ static GLuint gVbo;
 static GLint gUfViewProjMtx, gUfTexture, gUfUseTexture, gUfUvBounds;
 
 #ifdef __ANDROID__
-// Zuma Duluxe Android: display settings written by the Java launcher / mod menu (see ZdSettings.cpp)
+// Zuma Deluxe Android: display settings written by the Java launcher / mod menu (see ZdSettings.cpp)
 extern int gZdAspect;      // 0 = original 4:3, 1 = 16:9, 2 = stretch to the whole screen
 extern int gZdRenderRes;   // index into ZD_RES_HEIGHTS (0 = native / auto)
 extern int gZdTexQuality;  // 0 = low (nearest), 1 = medium (original), 2 = high (bilinear), 3 = ultra (bilinear + 2x SSAA)
 extern void ZdLoadSettings();
+extern volatile int gZdViewport[4]; // game picture on screen (left, top, width, height in pixels), read by the Java menu button
 
 static const int ZD_RES_HEIGHTS[] = { 0, 480, 576, 720, 900, 1080, 1440, 2160 };
 static GLuint gZdFbo = 0;
@@ -101,6 +102,11 @@ static GLuint gZdFboTex = 0;
 static int gZdFboW = 0;
 static int gZdFboH = 0;
 static bool gZdFboActive = false;
+static Rect gZdBox;          // widescreen area (GL coordinates); equals the game rect unless side bars are filled
+static int gZdScreenW = 0;
+static int gZdScreenH = 0;
+static GLuint gZdFillProg = 0;
+static GLint gZdFillViewProj = -1, gZdFillTex = -1, gZdFillEdgeU = -1, gZdFillStepV = -1;
 #endif
 
 static void GfxBegin(GLenum vertexMode)
@@ -1139,6 +1145,56 @@ void GLInterface::Remove3DData(MemoryImage* theImage)
 GLImage* GLInterface::GetScreenImage() { return mScreenImage; }
 
 #ifdef __ANDROID__
+// Fills the side areas of the widescreen modes: the outer picture column of the game is extended
+// sideways, blurred vertically and darkened towards the screen edge (the game picture itself stays undistorted).
+static constexpr const char *ZD_FILL_SHADER = R"DELIMITER(
+V2F vec2 v_uv;
+
+#ifdef VERTEX
+	uniform mat4 u_viewProj;
+	VERT_IN vec3 a_position;
+	VERT_IN vec2 a_uv;
+	void main() {
+		v_uv = a_uv;
+		gl_Position = u_viewProj * vec4(a_position, 1.0);
+	}
+#endif
+#ifdef FRAGMENT
+	uniform sampler2D u_texture;
+	uniform float u_edgeU;
+	uniform float u_stepV;
+	void main() {
+		vec3 c = vec3(0.0);
+		float wsum = 0.0;
+		for (int i = -6; i <= 6; i++) {
+			float k = float(i);
+			float w = exp(-0.5 * k * k / 12.0);
+			c += TEX2D(u_texture, vec2(u_edgeU, clamp(v_uv.y + k * u_stepV, 0.002, 0.998))).rgb * w;
+			wsum += w;
+		}
+		c /= wsum;
+		float fade = 1.0 - 0.7 * v_uv.x;
+		FRAG_OUT = vec4(c * fade, 1.0);
+	}
+#endif
+)DELIMITER";
+
+static bool ZdEnsureFillProgram()
+{
+	if (gZdFillProg != 0 && glIsProgram(gZdFillProg) == GL_TRUE)
+		return true;
+
+	gZdFillProg = shaderLoad(ZD_FILL_SHADER);
+	if (gZdFillProg == 0)
+		return false;
+
+	gZdFillViewProj = glGetUniformLocation(gZdFillProg, "u_viewProj");
+	gZdFillTex      = glGetUniformLocation(gZdFillProg, "u_texture");
+	gZdFillEdgeU    = glGetUniformLocation(gZdFillProg, "u_edgeU");
+	gZdFillStepV    = glGetUniformLocation(gZdFillProg, "u_stepV");
+	return true;
+}
+
 static void ZdDestroyFbo()
 {
 	if (gZdFboTex) { glDeleteTextures(1, &gZdFboTex); gZdFboTex = 0; }
@@ -1149,8 +1205,8 @@ static void ZdDestroyFbo()
 }
 
 // Chooses between drawing straight to the screen and drawing to an off-screen target
-// (render resolution / SSAA) that is scaled onto the presentation rect when the frame is presented.
-static void ZdSetupRenderTarget(int vx, int vy, int vw, int vh)
+// (render resolution / SSAA / widescreen fill) that is scaled onto the game rect when the frame is presented.
+static void ZdSetupRenderTarget(int vx, int vy, int vw, int vh, bool forceFbo)
 {
 	int resIdx = gZdRenderRes;
 	if (resIdx < 0 || resIdx >= (int)(sizeof(ZD_RES_HEIGHTS) / sizeof(ZD_RES_HEIGHTS[0])))
@@ -1158,7 +1214,7 @@ static void ZdSetupRenderTarget(int vx, int vy, int vw, int vh)
 
 	int ssaa = (gZdTexQuality >= 3) ? 2 : 1;
 	int baseH = ZD_RES_HEIGHTS[resIdx];
-	bool wantFbo = (baseH > 0 || ssaa > 1) && vw > 0 && vh > 0;
+	bool wantFbo = (baseH > 0 || ssaa > 1 || forceFbo) && vw > 0 && vh > 0;
 
 	if (!wantFbo)
 	{
@@ -1199,7 +1255,7 @@ static void ZdSetupRenderTarget(int vx, int vy, int vw, int vh)
 		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, gZdFboTex, 0);
 		if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
 		{
-			SDL_Log("Zuma Duluxe: off-screen framebuffer is incomplete, drawing directly to the screen");
+			SDL_Log("Zuma Deluxe: off-screen framebuffer is incomplete, drawing directly to the screen");
 			glBindFramebuffer(GL_FRAMEBUFFER, 0);
 			ZdDestroyFbo();
 			glViewport(vx, vy, vw, vh);
@@ -1222,7 +1278,33 @@ static void ZdSetupRenderTarget(int vx, int vy, int vw, int vh)
 	gZdFboActive = true;
 }
 
-// Draws the finished off-screen frame onto the screen (letterboxed to the presentation rect).
+// One bar next to the game picture, in pixel coordinates (origin top-left).
+// outerLeft: true for the bar on the left of the picture (its outer edge is the left edge).
+static void ZdDrawBar(float x0, float x1, float yTop, float yBottom, bool outerLeft, float edgeU)
+{
+	glUniform1f(gZdFillEdgeU, edgeU);
+
+	auto mk = [](float x, float y, float bar, float t)
+	{
+		GLVertex g;
+		g.sx = x; g.sy = y; g.sz = 0.0f;
+		g.color = 0xFFFFFFFFu;
+		g.tu = bar; g.tv = t;
+		return g;
+	};
+	// tu = 0 at the game picture, 1 at the screen edge; tv = 1 at the top of the picture, 0 at the bottom
+	float uLeft  = outerLeft ? 1.0f : 0.0f;
+	float uRight = outerLeft ? 0.0f : 1.0f;
+	GLVertex v[6] = {
+		mk(x0, yTop,    uLeft,  1), mk(x1, yTop,    uRight, 1), mk(x0, yBottom, uLeft,  0),
+		mk(x1, yTop,    uRight, 1), mk(x1, yBottom, uRight, 0), mk(x0, yBottom, uLeft,  0)
+	};
+	GfxBegin(GL_TRIANGLES);
+	GfxAddVertices(v, 6);
+	GfxEnd();
+}
+
+// Draws the finished off-screen frame onto the screen: widescreen side fill first, then the game picture.
 static void ZdBlitFbo(const Rect &theRect, int theWidth, int theHeight)
 {
 	GfxEnd();
@@ -1231,14 +1313,38 @@ static void ZdBlitFbo(const Rect &theRect, int theWidth, int theHeight)
 	glDisable(GL_BLEND);
 	glClearColor(0, 0, 0, 1);
 	glClear(GL_COLOR_BUFFER_BIT);
-	glViewport(theRect.mX, theRect.mY, theRect.mWidth, theRect.mHeight);
 
 	float ortho[16];
-	MakeOrthoMatrix(0.0f, 1.0f, 1.0f, 0.0f, -10.0f, 10.0f, ortho);
-	glUniformMatrix4fv(gUfViewProjMtx, 1, GL_FALSE, ortho);
-
 	glActiveTexture(GL_TEXTURE0);
 	glBindTexture(GL_TEXTURE_2D, gZdFboTex);
+
+	const bool bars = gZdScreenW > 0 && (gZdBox.mWidth > theRect.mWidth + 1);
+	if (bars && ZdEnsureFillProgram())
+	{
+		glViewport(0, 0, gZdScreenW, gZdScreenH);
+		glUseProgram(gZdFillProg);
+		MakeOrthoMatrix(0.0f, (float)gZdScreenW, (float)gZdScreenH, 0.0f, -10.0f, 10.0f, ortho);
+		glUniformMatrix4fv(gZdFillViewProj, 1, GL_FALSE, ortho);
+		glUniform1i(gZdFillTex, 0);
+		glUniform1f(gZdFillStepV, 3.0f / (float)gZdFboH);
+
+		float top    = (float)(gZdScreenH - (theRect.mY + theRect.mHeight));
+		float bottom = top + (float)theRect.mHeight;
+		float boxL   = (float)gZdBox.mX;
+		float boxR   = (float)(gZdBox.mX + gZdBox.mWidth);
+		float gameL  = (float)theRect.mX;
+		float gameR  = (float)(theRect.mX + theRect.mWidth);
+		ZdDrawBar(boxL, gameL, top, bottom, true,  0.5f / (float)gZdFboW);
+		ZdDrawBar(gameR, boxR, top, bottom, false, 1.0f - 0.5f / (float)gZdFboW);
+
+		glUseProgram(gProgram);
+		glActiveTexture(GL_TEXTURE0);
+		glBindTexture(GL_TEXTURE_2D, gZdFboTex);
+	}
+
+	glViewport(theRect.mX, theRect.mY, theRect.mWidth, theRect.mHeight);
+	MakeOrthoMatrix(0.0f, 1.0f, 1.0f, 0.0f, -10.0f, 10.0f, ortho);
+	glUniformMatrix4fv(gUfViewProjMtx, 1, GL_FALSE, ortho);
 	glUniform1i(gUfUseTexture, 1);
 	glUniform4fv(gUfUvBounds, 1, kDefaultUvBounds);
 
@@ -1280,31 +1386,43 @@ void GLInterface::UpdateViewport()
 
 #ifdef __ANDROID__
 	ZdLoadSettings();
-	const int aspect = gZdAspect;
+	const int aspect = gZdAspect; // 0 = original 4:3, 1 = 16:9 widescreen, 2 = whole screen widescreen
+	int bx = 0, by = 0, bw = width, bh = height;
+	if (aspect == 1)
+	{
+		if (width * 9 > height * 16)      { bw = height * 16 / 9; bx = (width - bw) / 2; }
+		else if (width * 9 < height * 16) { bh = width * 9 / 16;  by = (height - bh) / 2; }
+	}
+	vx = bx; vy = by; vw = bw; vh = bh;
 #else
 	const int aspect = 0;
 #endif
 
-	if (aspect != 2) // 2 = stretch over the whole screen
+	// the game picture is always undistorted 4:3, centered in the available area
+	if (vw * 3 > vh * 4)
 	{
-		// Letterbox: 4:3 (original) or 16:9
-		const int num = (aspect == 1) ? 16 : 4;
-		const int den = (aspect == 1) ? 9 : 3;
-		if (width * den > height * num)
-		{
-			vw = height * num / den;
-			vx = (width - vw) / 2;
-		}
-		else if (width * den < height * num)
-		{
-			vh = width * den / num;
-			vy = (height - vh) / 2;
-		}
+		int w = vh * 4 / 3;
+		vx += (vw - w) / 2;
+		vw = w;
 	}
+	else if (vw * 3 < vh * 4)
+	{
+		int h = vw * 3 / 4;
+		vy += (vh - h) / 2;
+		vh = h;
+	}
+	(void)aspect;
 
 	mPresentationRect = Rect(vx, vy, vw, vh);
 #ifdef __ANDROID__
-	ZdSetupRenderTarget(vx, vy, vw, vh);
+	gZdBox = Rect(bx, by, bw, bh);
+	gZdScreenW = width;
+	gZdScreenH = height;
+	gZdViewport[0] = vx;
+	gZdViewport[1] = height - (vy + vh);
+	gZdViewport[2] = vw;
+	gZdViewport[3] = vh;
+	ZdSetupRenderTarget(vx, vy, vw, vh, aspect != 0 && bw > vw + 1);
 #else
 	glViewport(vx, vy, vw, vh);
 #endif

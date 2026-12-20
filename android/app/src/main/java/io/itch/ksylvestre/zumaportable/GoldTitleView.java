@@ -1,5 +1,5 @@
 /*
- * Zuma Duluxe Android - UI additions (launcher styling, language, mod menu).
+ * Zuma Deluxe Android - UI additions (launcher styling, language, mod menu).
  * SPDX-License-Identifier: LGPL-3.0-or-later
  */
 package io.itch.ksylvestre.zumaportable;
@@ -15,7 +15,7 @@ import android.view.View;
 /** "ZUMA / DULUXE" logo drawn as carved gold lettering with an "ANDROID EDITION" ribbon line. */
 public class GoldTitleView extends View {
     private static final String LINE1 = "ZUMA";
-    private static final String LINE2 = "DULUXE";
+    private static final String LINE2 = "DELUXE";
 
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint outline = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -102,7 +102,7 @@ public class GoldTitleView extends View {
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
         int w = MeasureSpec.getSize(widthSpec);
-        int h = ZdUi.dp(getContext(), 170);
+        int h = ZdUi.dp(getContext(), 112);
         setMeasuredDimension(w, resolveSize(h, heightSpec));
     }
 }

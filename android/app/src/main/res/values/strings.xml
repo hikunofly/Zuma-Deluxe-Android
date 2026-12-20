@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Zuma Duluxe Android</string>
+    <string name="app_name">Zuma Deluxe</string>
 
     <!-- ResourceImportActivity -->
     <string name="status_ready">Game resources found. Ready to play!</string>
@@ -23,6 +23,6 @@
     <string name="export_success">Save data exported successfully!</string>
     <string name="export_failed">Export failed: %1$s</string>
     <string name="no_save_data">No save data found to export.</string>
-    <string name="shortcut_manage_data">Manage Data</string>
+    <string name="shortcut_manage_data">Launcher</string>
     <string name="shortcut_manage_data_long">Manage Resources &amp; Saves</string>
 </resources>

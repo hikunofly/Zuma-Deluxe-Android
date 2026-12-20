@@ -3,7 +3,7 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FF04241A">
+    android:background="#FF1D2830">
 
     <io.itch.ksylvestre.zumaportable.ZumaBackgroundView
         android:layout_width="match_parent"
@@ -21,33 +21,33 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
             android:orientation="vertical"
-            android:paddingLeft="20dp"
-            android:paddingTop="60dp"
-            android:paddingRight="20dp"
-            android:paddingBottom="76dp">
+            android:paddingLeft="26dp"
+            android:paddingTop="24dp"
+            android:paddingRight="26dp"
+            android:paddingBottom="22dp">
 
             <io.itch.ksylvestre.zumaportable.GoldTitleView
                 android:id="@+id/title_view"
                 android:layout_width="match_parent"
-                android:layout_height="170dp" />
+                android:layout_height="112dp" />
 
             <TextView
                 android:id="@+id/status_text"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="4dp"
                 android:gravity="center"
                 android:textColor="#FFFFCC80"
-                android:textSize="15sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <ProgressBar
                 android:id="@+id/progress_bar"
                 style="?android:attr/progressBarStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
                 android:layout_gravity="center_horizontal"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="4dp"
                 android:visibility="gone" />
 
             <Button
@@ -55,49 +55,49 @@
                 style="@style/ZdButtonGold"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp" />
+                android:layout_marginTop="10dp" />
 
             <TextView
                 android:id="@+id/section_import"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="26dp"
-                android:letterSpacing="0.08"
+                android:layout_marginTop="18dp"
+                android:letterSpacing="0.06"
                 android:textColor="#FFFFE08A"
-                android:textSize="15sp"
+                android:textSize="12sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/import_help"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:layout_marginBottom="8dp"
+                android:layout_marginTop="2dp"
+                android:layout_marginBottom="4dp"
                 android:textColor="#FFC9D6CC"
-                android:textSize="13sp" />
+                android:textSize="11sp" />
 
             <Button
                 android:id="@+id/btn_pick_zip"
                 style="@style/ZdButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp" />
+                android:layout_marginTop="4dp" />
 
             <Button
                 android:id="@+id/btn_pick_dir"
                 style="@style/ZdButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" />
+                android:layout_marginTop="6dp" />
 
             <TextView
                 android:id="@+id/section_save"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="26dp"
-                android:letterSpacing="0.08"
+                android:layout_marginTop="16dp"
+                android:letterSpacing="0.06"
                 android:textColor="#FFFFE08A"
-                android:textSize="15sp"
+                android:textSize="12sp"
                 android:textStyle="bold" />
 
             <Button
@@ -105,37 +105,46 @@
                 style="@style/ZdButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" />
+                android:layout_marginTop="6dp" />
 
             <Button
                 android:id="@+id/btn_import_save_zip"
                 style="@style/ZdButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" />
+                android:layout_marginTop="6dp" />
 
             <Button
                 android:id="@+id/btn_import_save_dir"
                 style="@style/ZdButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" />
+                android:layout_marginTop="6dp" />
+
+            <Space
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/copyright_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:gravity="center"
+                android:lineSpacingMultiplier="1.05"
+                android:shadowColor="#CC000000"
+                android:shadowDy="1"
+                android:shadowRadius="2"
+                android:textColor="#FFC9D6CC"
+                android:textSize="9.5sp" />
         </LinearLayout>
     </ScrollView>
 
     <io.itch.ksylvestre.zumaportable.LanguageButton
         android:id="@+id/language_button"
-        android:layout_width="56dp"
-        android:layout_height="56dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:layout_gravity="top|end"
-        android:layout_margin="10dp" />
-
-    <io.itch.ksylvestre.zumaportable.RgbTextView
-        android:id="@+id/credit_rgb"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="14dp"
-        android:text="PORT BY : HIKUNOFLY"
-        android:textSize="19sp" />
+        android:layout_margin="26dp" />
 </FrameLayout>

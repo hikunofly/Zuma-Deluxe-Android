@@ -1,5 +1,5 @@
 /*
- * Zuma Duluxe Android - UI additions (launcher styling, language, mod menu).
+ * Zuma Deluxe Android - UI additions (launcher styling, language, mod menu).
  * SPDX-License-Identifier: LGPL-3.0-or-later
  */
 package io.itch.ksylvestre.zumaportable;
@@ -22,11 +22,10 @@ final class Lang {
     static {
         // ---- launcher
         p("title_sub", "ANDROID EDITION", "EDISI ANDROID", "EDICIÓN ANDROID");
-        p("language", "LANGUAGE", "BAHASA", "IDIOMA");
         p("status_ready", "Game resources found. Ready to play!", "Data game ditemukan. Siap dimainkan!", "¡Recursos del juego encontrados! ¡Listo para jugar!");
         p("status_missing", "Game resources not found.\nPlease import the game to continue.", "Data game tidak ditemukan.\nSilakan impor game untuk melanjutkan.", "No se encontraron los recursos del juego.\nImporta el juego para continuar.");
         p("section_import", "IMPORT GAME RESOURCES", "IMPOR DATA GAME", "IMPORTAR RECURSOS DEL JUEGO");
-        p("import_help", "Select a ZIP file or a folder that contains your own copy of Zuma Deluxe.", "Pilih file ZIP atau folder yang berisi salinan Zuma Deluxe milikmu.", "Selecciona un archivo ZIP o una carpeta con tu propia copia de Zuma Deluxe.");
+        p("import_help", "Select a ZIP file or a folder with your own copy of Zuma Deluxe.", "Pilih file ZIP atau folder berisi salinan Zuma Deluxe milikmu.", "Elige un ZIP o una carpeta con tu propia copia de Zuma Deluxe.");
         p("btn_pick_zip", "Select ZIP file", "Pilih file ZIP", "Seleccionar archivo ZIP");
         p("btn_pick_dir", "Select resource folder", "Pilih folder data", "Seleccionar carpeta de recursos");
         p("section_save", "SAVE DATA (OPTIONAL)", "DATA SIMPAN (OPSIONAL)", "DATOS GUARDADOS (OPCIONAL)");
@@ -39,14 +38,18 @@ final class Lang {
         p("export_success", "Save data exported successfully!", "Data simpan berhasil diekspor!", "¡Partidas exportadas!");
         p("export_failed", "Export failed: %s", "Ekspor gagal: %s", "Error al exportar: %s");
         p("no_save_data", "No save data found to export.", "Tidak ada data simpan untuk diekspor.", "No hay partidas para exportar.");
+        p("copyright",
+            "Copyright Notice:\nZuma and Zuma Deluxe are trademarks and copyrights of PopCap Games / Electronic Arts (EA). This repository does not include any copyrighted game assets. You must provide your own legally obtained game data files to play. This project is non-commercial and is not affiliated with PopCap Games or EA.",
+            "Pemberitahuan Hak Cipta:\nZuma dan Zuma Deluxe adalah merek dagang dan hak cipta PopCap Games / Electronic Arts (EA). Repositori ini tidak menyertakan aset game berhak cipta apa pun. Kamu harus menyediakan file data game milikmu sendiri yang diperoleh secara legal untuk bermain. Proyek ini bersifat nonkomersial dan tidak berafiliasi dengan PopCap Games maupun EA.",
+            "Aviso de derechos de autor:\nZuma y Zuma Deluxe son marcas registradas y derechos de autor de PopCap Games / Electronic Arts (EA). Este repositorio no incluye ningún recurso del juego protegido por derechos de autor. Debes proporcionar tus propios archivos de datos del juego obtenidos legalmente para jugar. Este proyecto no es comercial y no está afiliado a PopCap Games ni a EA.");
 
         // ---- mod menu
         p("mod_title", "MOD MENU", "MENU MOD", "MENÚ MOD");
         p("mod_language", "LANGUAGE", "BAHASA", "IDIOMA");
         p("mod_aspect", "ASPECT RATIO", "RASIO ASPEK", "RELACIÓN DE ASPECTO");
         p("aspect_original", "Original (4:3)", "Asli (4:3)", "Original (4:3)");
-        p("aspect_169", "16:9", "16:9", "16:9");
-        p("aspect_stretch", "Full screen / Stretch", "Layar penuh / Tarik", "Pantalla completa / Estirar");
+        p("aspect_169", "Widescreen 16:9", "Layar lebar 16:9", "Panorámico 16:9");
+        p("aspect_stretch", "Full screen (widescreen)", "Layar penuh (layar lebar)", "Pantalla completa (panorámico)");
         p("mod_resolution", "RENDER RESOLUTION", "RESOLUSI RENDER", "RESOLUCIÓN DE RENDER");
         p("res_auto", "Auto (Native)", "Otomatis (Asli)", "Auto (Nativa)");
         p("mod_texture", "TEXTURE QUALITY", "KUALITAS TEKSTUR", "CALIDAD DE TEXTURAS");
@@ -54,9 +57,6 @@ final class Lang {
         p("tex_medium", "Medium (Original)", "Sedang (Asli)", "Media (Original)");
         p("tex_high", "High (Smooth)", "Tinggi (Halus)", "Alta (Suave)");
         p("tex_ultra", "Ultra (Smooth + 2x SSAA)", "Ultra (Halus + SSAA 2x)", "Ultra (Suave + SSAA 2x)");
-        p("mod_fps", "SHOW FPS", "TAMPILKAN FPS", "MOSTRAR FPS");
-        p("off", "Off", "Mati", "No");
-        p("on", "On", "Hidup", "Sí");
         p("mod_audio", "AUDIO OUTPUT", "KELUARAN AUDIO", "SALIDA DE AUDIO");
         p("audio_auto", "Auto", "Otomatis", "Auto");
         p("audio_mono", "Mono", "Mono", "Mono");
@@ -65,10 +65,10 @@ final class Lang {
         p("mod_hint", "D-Pad / Stick: ◄ ► change   ▲ ▼ select   A / ✕ confirm   B / ○ close",
                       "D-Pad / Stik: ◄ ► ubah   ▲ ▼ pilih   A / ✕ konfirmasi   B / ○ tutup",
                       "D-Pad / Stick: ◄ ► cambiar   ▲ ▼ elegir   A / ✕ confirmar   B / ○ cerrar");
-        p("mod_controls", "Gamepad: D-Pad / Left stick = aim   A (Xbox) / ✕ (PlayStation) = confirm   RB / R1 = shoot   B / L1 = swap   Select = this menu",
-                          "Gamepad: D-Pad / Stik kiri = bidik   A (Xbox) / ✕ (PlayStation) = konfirmasi   RB / R1 = tembak   B / L1 = tukar   Select = menu ini",
-                          "Gamepad: D-Pad / Stick izq. = apuntar   A (Xbox) / ✕ (PlayStation) = confirmar   RB / R1 = disparar   B / L1 = cambiar   Select = este menú");
-        p("mod_note_lang", "Text drawn inside the game's pictures stays in English.", "Teks yang tergambar di dalam gambar game tetap berbahasa Inggris.", "El texto que forma parte de las imágenes del juego sigue en inglés.");
+        p("mod_controls", "Gamepad: D-Pad / Left stick = aim   A (Xbox) / ✕ (PlayStation) = confirm   RB / R1 = shoot   LB / L1 = change ball color   Start = intro screen   Select = this menu",
+                          "Gamepad: D-Pad / Stik kiri = bidik   A (Xbox) / ✕ (PlayStation) = konfirmasi   RB / R1 = tembak   LB / L1 = ganti warna bola   Start = layar awal   Select = menu ini",
+                          "Gamepad: D-Pad / Stick izq. = apuntar   A (Xbox) / ✕ (PlayStation) = confirmar   RB / R1 = disparar   LB / L1 = cambiar color de bola   Start = pantalla inicial   Select = este menú");
+        p("mod_note_lang", "Game texts change right away. Text painted into the artwork stays in English unless localized pictures are installed.", "Teks game berubah langsung. Teks yang tergambar di dalam artwork tetap berbahasa Inggris kecuali gambar terjemahan dipasang.", "Los textos del juego cambian al instante. El texto pintado en las imágenes sigue en inglés salvo que se instalen imágenes traducidas.");
     }
 
     static void set(int lang) {
@@ -99,10 +99,6 @@ final class Lang {
 
     static String[] textureOptions() {
         return new String[]{t("tex_low"), t("tex_medium"), t("tex_high"), t("tex_ultra")};
-    }
-
-    static String[] onOffOptions() {
-        return new String[]{t("off"), t("on")};
     }
 
     static String[] audioOptions() {

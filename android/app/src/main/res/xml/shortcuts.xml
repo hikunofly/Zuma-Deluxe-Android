@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- long-press the app icon -> "Launcher": language, import data, save data -->
+    <shortcut
+        android:shortcutId="open_launcher"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_manage_data"
+        android:shortcutLongLabel="@string/shortcut_manage_data_long">
+        <intent
+            android:action="io.itch.ksylvestre.zumaportable.SHOW_LAUNCHER"
+            android:targetPackage="id.hikunofly.zumaduluxe"
+            android:targetClass="io.itch.ksylvestre.zumaportable.ResourceImportActivity" />
+    </shortcut>
+</shortcuts>

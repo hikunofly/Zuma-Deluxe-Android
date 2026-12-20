@@ -1,5 +1,5 @@
 /*
- * Zuma Duluxe Android - UI additions (launcher styling, language, mod menu).
+ * Zuma Deluxe Android - UI additions (launcher styling, language, mod menu).
  * SPDX-License-Identifier: LGPL-3.0-or-later
  */
 package io.itch.ksylvestre.zumaportable;
@@ -20,6 +20,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.io.File;
+
 /** In-game mod menu drawn over the game surface: stone panel, gold lettering, ◄ ► selectors. */
 public class ModMenuView extends FrameLayout {
     public interface Host {
@@ -29,7 +31,7 @@ public class ModMenuView extends FrameLayout {
     }
 
     private static final String[] ROW_KEYS = {
-        "mod_language", "mod_aspect", "mod_resolution", "mod_texture", "mod_fps", "mod_audio"
+        "mod_language", "mod_aspect", "mod_resolution", "mod_texture", "mod_audio"
     };
 
     private final Host host;
@@ -44,12 +46,12 @@ public class ModMenuView extends FrameLayout {
     private final Button closeBtn;
 
     private SoundPool sounds;
-    private int sndTick;
-    private int sndSelect;
-    private int sndOpen;
+    private int sndClick;   // the game's own button click (sounds/button1.ogg)
+    private int sndHover;   // the game's own button hover sound (sounds/button2.ogg)
 
     private int focus = 0;
     private boolean opened = false;
+    private boolean fromGamepad = false; // only gamepad / key navigation may scroll the list by itself
     private int joyDir = 0;
     private long lastDpadKeyMs = 0;
 
@@ -156,11 +158,12 @@ public class ModMenuView extends FrameLayout {
         panel.addView(footer, flp);
 
         refreshTexts();
-        setFocusRow(0);
+        setFocusRow(0, false, false);
     }
 
     // ------------------------------------------------------------------ sound effects
 
+    /** Uses the click sounds of the game itself (from the imported game data); silent if they are missing. */
     private void initSounds(Context c) {
         try {
             AudioAttributes attrs = new AudioAttributes.Builder()
@@ -168,16 +171,20 @@ public class ModMenuView extends FrameLayout {
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build();
             sounds = new SoundPool.Builder().setMaxStreams(4).setAudioAttributes(attrs).build();
-            sndTick = sounds.load(c, R.raw.zd_tick, 1);
-            sndSelect = sounds.load(c, R.raw.zd_select, 1);
-            sndOpen = sounds.load(c, R.raw.zd_open, 1);
+            File dir = c.getExternalFilesDir(null);
+            File click = new File(dir, "sounds/button1.ogg");
+            File hover = new File(dir, "sounds/button2.ogg");
+            if (click.isFile()) sndClick = sounds.load(click.getAbsolutePath(), 1);
+            else sndClick = sounds.load(c, R.raw.zd_select, 1);
+            if (hover.isFile()) sndHover = sounds.load(hover.getAbsolutePath(), 1);
+            else sndHover = sounds.load(c, R.raw.zd_tick, 1);
         } catch (RuntimeException e) {
             sounds = null; // the menu works silently if audio is not available
         }
     }
 
-    private void play(int id, float rate) {
-        if (sounds != null && id != 0) sounds.play(id, 0.8f, 0.8f, 1, 0, rate);
+    private void play(int id) {
+        if (sounds != null && id != 0) sounds.play(id, 0.9f, 0.9f, 1, 0, 1.0f);
     }
 
     /** Frees the sound effects (call when the activity is destroyed). */
@@ -199,10 +206,10 @@ public class ModMenuView extends FrameLayout {
         opened = true;
         joyDir = 0;
         refreshTexts();
-        setFocusRow(0);
+        setFocusRow(0, false, false);
         scroll.scrollTo(0, 0);
         setVisibility(VISIBLE);
-        play(sndOpen, 1.0f);
+        play(sndClick);
         host.onOpened();
     }
 
@@ -210,13 +217,8 @@ public class ModMenuView extends FrameLayout {
         if (!opened) return;
         opened = false;
         setVisibility(GONE);
-        play(sndOpen, 0.7f);
+        play(sndClick);
         host.onClosed();
-    }
-
-    public void toggle() {
-        if (opened) close();
-        else open();
     }
 
     /** Re-applies all texts (title, labels, option names) in the current language and the saved values. */
@@ -233,10 +235,8 @@ public class ModMenuView extends FrameLayout {
         selectors[2].setIndex(ZdSettings.res);
         selectors[3].setOptions(Lang.textureOptions());
         selectors[3].setIndex(ZdSettings.tex);
-        selectors[4].setOptions(Lang.onOffOptions());
-        selectors[4].setIndex(ZdSettings.fps ? 1 : 0);
-        selectors[5].setOptions(Lang.audioOptions());
-        selectors[5].setIndex(ZdSettings.audio);
+        selectors[4].setOptions(Lang.audioOptions());
+        selectors[4].setIndex(ZdSettings.audio);
         noteText.setText(Lang.t("mod_note_lang"));
         hintText.setText(Lang.t("mod_hint"));
         controlsText.setText(Lang.t("mod_controls"));
@@ -249,19 +249,23 @@ public class ModMenuView extends FrameLayout {
             case 1: ZdSettings.aspect = idx; break;
             case 2: ZdSettings.res = idx; break;
             case 3: ZdSettings.tex = idx; break;
-            case 4: ZdSettings.fps = idx == 1; break;
-            case 5: ZdSettings.audio = idx; break;
+            case 4: ZdSettings.audio = idx; break;
             default: return;
         }
-        setFocusRow(row);
-        play(sndSelect, 1.0f);
+        // a touch must not move the list: only the gamepad scrolls it by itself
+        setFocusRow(row, fromGamepad, false);
+        play(sndClick);
         ZdSettings.save(getContext());
-        if (row == 0) refreshTexts();
+        if (row == 0) {
+            ZdImages.apply(getContext(), ZdSettings.lang);
+            refreshTexts();
+        }
         host.onSettingsChanged();
     }
 
-    private void setFocusRow(int row) {
+    private void setFocusRow(int row, boolean scrollToRow, boolean sound) {
         int n = ROW_KEYS.length;
+        int old = focus;
         focus = ((row % n) + n) % n;
         for (int i = 0; i < n; i++) {
             boolean on = i == focus;
@@ -269,48 +273,54 @@ public class ModMenuView extends FrameLayout {
                 ? ZdUi.roundRect(getContext(), 0x33E9B949, ZdUi.GOLD, 2f, 14f)
                 : ZdUi.roundRect(getContext(), 0x22000000, 0x22FFFFFF, 1f, 14f));
         }
-        final View target = boxes[focus];
-        scroll.post(() -> scroll.smoothScrollTo(0, Math.max(0, target.getTop() - ZdUi.dp(getContext(), 30))));
+        if (sound && old != focus) play(sndHover);
+        if (scrollToRow) {
+            final View target = boxes[focus];
+            scroll.post(() -> scroll.smoothScrollTo(0, Math.max(0, target.getTop() - ZdUi.dp(getContext(), 30))));
+        }
     }
 
     // ------------------------------------------------------------------ gamepad / keyboard
 
     /** Handles a key press while the menu is open (call only when {@link #isOpen()}). */
     public void handleKey(int keyCode) {
-        switch (keyCode) {
-            case KeyEvent.KEYCODE_DPAD_UP:
-                lastDpadKeyMs = SystemClock.uptimeMillis();
-                setFocusRow(focus - 1);
-                play(sndTick, 1.0f);
-                break;
-            case KeyEvent.KEYCODE_DPAD_DOWN:
-                lastDpadKeyMs = SystemClock.uptimeMillis();
-                setFocusRow(focus + 1);
-                play(sndTick, 1.0f);
-                break;
-            case KeyEvent.KEYCODE_DPAD_LEFT:
-                lastDpadKeyMs = SystemClock.uptimeMillis();
-                selectors[focus].move(-1);
-                break;
-            case KeyEvent.KEYCODE_DPAD_RIGHT:
-                lastDpadKeyMs = SystemClock.uptimeMillis();
-                selectors[focus].move(1);
-                break;
-            case KeyEvent.KEYCODE_BUTTON_A:
-            case KeyEvent.KEYCODE_ENTER:
-            case KeyEvent.KEYCODE_NUMPAD_ENTER:
-            case KeyEvent.KEYCODE_DPAD_CENTER:
-                selectors[focus].move(1);
-                break;
-            case KeyEvent.KEYCODE_BUTTON_B:
-            case KeyEvent.KEYCODE_BACK:
-            case KeyEvent.KEYCODE_ESCAPE:
-            case KeyEvent.KEYCODE_BUTTON_START:
-            case KeyEvent.KEYCODE_BUTTON_SELECT:
-                close();
-                break;
-            default:
-                break;
+        fromGamepad = true;
+        try {
+            switch (keyCode) {
+                case KeyEvent.KEYCODE_DPAD_UP:
+                    lastDpadKeyMs = SystemClock.uptimeMillis();
+                    setFocusRow(focus - 1, true, true);
+                    break;
+                case KeyEvent.KEYCODE_DPAD_DOWN:
+                    lastDpadKeyMs = SystemClock.uptimeMillis();
+                    setFocusRow(focus + 1, true, true);
+                    break;
+                case KeyEvent.KEYCODE_DPAD_LEFT:
+                    lastDpadKeyMs = SystemClock.uptimeMillis();
+                    selectors[focus].move(-1);
+                    break;
+                case KeyEvent.KEYCODE_DPAD_RIGHT:
+                    lastDpadKeyMs = SystemClock.uptimeMillis();
+                    selectors[focus].move(1);
+                    break;
+                case KeyEvent.KEYCODE_BUTTON_A:
+                case KeyEvent.KEYCODE_ENTER:
+                case KeyEvent.KEYCODE_NUMPAD_ENTER:
+                case KeyEvent.KEYCODE_DPAD_CENTER:
+                    selectors[focus].move(1);
+                    break;
+                case KeyEvent.KEYCODE_BUTTON_B:
+                case KeyEvent.KEYCODE_BACK:
+                case KeyEvent.KEYCODE_ESCAPE:
+                case KeyEvent.KEYCODE_BUTTON_START:
+                case KeyEvent.KEYCODE_BUTTON_SELECT:
+                    close();
+                    break;
+                default:
+                    break;
+            }
+        } finally {
+            fromGamepad = false;
         }
     }
 
