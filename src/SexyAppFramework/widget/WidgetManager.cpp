@@ -239,6 +239,23 @@ void WidgetManager::MouseLeave(Widget* theWidget)
 		theWidget->ShowFinger(false);
 }
 
+void WidgetManager::ClearTouchHover()
+{
+	if (mDownButtons != 0)
+		return;
+
+	// nothing may bring the hover back (RehupMouse) until the next touch
+	mMouseIn = false;
+
+	// only buttons and links (the widgets that show the finger cursor) are reset, the game board keeps its state
+	if (mOverWidget != nullptr && mOverWidget->mDoFinger)
+	{
+		Widget* aWidget = mOverWidget;
+		mOverWidget = nullptr;
+		MouseLeave(aWidget);
+	}
+}
+
 void WidgetManager::SetBaseModal(Widget* theWidget, const FlagsMod& theBelowFlagsMod)
 {
 	mBaseModalWidget = theWidget;

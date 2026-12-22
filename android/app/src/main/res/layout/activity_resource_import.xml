@@ -143,25 +143,19 @@
                 android:orientation="horizontal"
                 android:paddingTop="12dp">
 
-                <Button
+                <io.itch.ksylvestre.zumaportable.LinkButton
                     android:id="@+id/btn_github"
-                    style="@style/ZdButton"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginRight="6dp"
-                    android:layout_weight="1"
-                    android:text="GitHub"
-                    android:textAllCaps="false" />
+                    android:layout_weight="1" />
 
-                <Button
+                <io.itch.ksylvestre.zumaportable.LinkButton
                     android:id="@+id/btn_telegram"
-                    style="@style/ZdButton"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginLeft="6dp"
-                    android:layout_weight="1"
-                    android:text="Telegram"
-                    android:textAllCaps="false" />
+                    android:layout_weight="1" />
             </LinearLayout>
 
             <TextView

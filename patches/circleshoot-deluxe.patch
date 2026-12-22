@@ -1,5 +1,5 @@
 diff --git a/source/CircleShoot/CircleDialog.cpp b/source/CircleShoot/CircleDialog.cpp
-index 6702d18..9b3d11f 100644
+index 6702d18..8d22394 100644
 --- a/source/CircleShoot/CircleDialog.cpp
 +++ b/source/CircleShoot/CircleDialog.cpp
 @@ -1,6 +1,8 @@
@@ -48,6 +48,16 @@ index 6702d18..9b3d11f 100644
  
      if (mHasGodHead)
      {
+@@ -75,7 +98,8 @@ int CircleDialog::GetPreferredHeight(int theWidth)
+ 
+ void CircleDialog::ButtonPress(int theId)
+ {
+-    if (theId > 1999)
++    // the dialog's own buttons (yes / no / ok / footer) have ids from 1000 up
++    if (theId >= 1000)
+     {
+         gSexyAppBase->PlaySample(Sexy::SOUND_BUTTON1);
+     }
 diff --git a/source/CircleShoot/CircleDialog.h b/source/CircleShoot/CircleDialog.h
 index 094c5b8..9e0e512 100644
 --- a/source/CircleShoot/CircleDialog.h
@@ -578,9 +588,28 @@ index 8448111..60b4399 100644
          HyperlinkWidget *mNotYouLink;
          MainMenuOverlay *mMainMenuOverlay;
          MemoryImage *mEyesImage;
+diff --git a/source/CircleShoot/OptionsDialog.cpp b/source/CircleShoot/OptionsDialog.cpp
+index 1c30150..f5af3ff 100644
+--- a/source/CircleShoot/OptionsDialog.cpp
++++ b/source/CircleShoot/OptionsDialog.cpp
+@@ -219,7 +219,13 @@ void OptionsDialog::SliderVal(int theId, double theVal)
+ 
+ void OptionsDialog::CheckboxChecked(int theId, bool checked)
+ {
+-    if (theId == 2)
++    if (theId == 3)
++    {
++        // custom cursors switch on / off right away and are remembered
++        gSexyAppBase->EnableCustomCursors(checked);
++        gSexyAppBase->WriteToRegistry();
++    }
++    else if (theId == 2)
+     {
+         if (gSexyAppBase->mForceFullscreen && !checked)
+         {
 diff --git a/source/CircleShoot/ZdSettings.cpp b/source/CircleShoot/ZdSettings.cpp
 new file mode 100644
-index 0000000..6dc3a72
+index 0000000..97c3e08
 --- /dev/null
 +++ b/source/CircleShoot/ZdSettings.cpp
 @@ -0,0 +1,120 @@
@@ -601,7 +630,7 @@ index 0000000..6dc3a72
 +#endif
 +
 +int gZdLanguage = 0;     // 0 = English, 1 = Indonesian, 2 = Spanish
-+int gZdAspect = 0;       // 0 = original (4:3), 1 = 16:9, 2 = stretch / full screen
++int gZdAspect = 2;       // 0 = original (4:3), 1 = 16:9, 2 = full screen (default)
 +int gZdRenderRes = 0;    // 0 = auto (native), 1..7 = 480p, 576p, 720p, 900p, 1080p, 1440p, 2160p
 +int gZdTexQuality = 1;   // 0 = low, 1 = medium (original), 2 = high, 3 = ultra
 +int gZdAudio = 0;        // 0 = auto, 1 = mono, 2 = stereo

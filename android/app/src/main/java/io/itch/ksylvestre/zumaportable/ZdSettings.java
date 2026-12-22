@@ -20,15 +20,18 @@ final class ZdSettings {
     static final String CFG_NAME = "zuma_deluxe_settings.cfg";
 
     static int lang = Lang.EN;   // 0 English, 1 Indonesian, 2 Spanish
-    static int aspect = 0;       // 0 original 4:3, 1 16:9, 2 stretch
+    static int aspect = 2;       // 0 original 4:3, 1 16:9, 2 full screen (default)
     static int res = 0;          // 0 auto, 1..7 = 480p .. 2160p
     static int tex = 1;          // 0 low, 1 medium (original), 2 high, 3 ultra
     static int audio = 0;        // 0 auto, 1 mono, 2 stereo
 
     static void load(Context c) {
         SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (sp.getInt("ver", 0) < 4) { // the default screen ratio is now "full screen"
+            sp.edit().putInt("aspect", 2).putInt("ver", 4).apply();
+        }
         lang = clamp(sp.getInt("lang", Lang.EN), 0, 2);
-        aspect = clamp(sp.getInt("aspect", 0), 0, 2);
+        aspect = clamp(sp.getInt("aspect", 2), 0, 2);
         res = clamp(sp.getInt("res", 0), 0, 7);
         tex = clamp(sp.getInt("tex", 1), 0, 3);
         audio = clamp(sp.getInt("audio", 0), 0, 2);
@@ -40,6 +43,7 @@ final class ZdSettings {
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putInt("lang", lang)
             .putInt("aspect", aspect)
+            .putInt("ver", 4)
             .putInt("res", res)
             .putInt("tex", tex)
             .putInt("audio", audio)

@@ -62,8 +62,10 @@ import java.util.zip.ZipInputStream;
  */
 public class ResourceImportActivity extends AppCompatActivity {
     static final String LINK_GITHUB = "https://github.com/hikunofly";
-    static final String LINK_TELEGRAM = "https://t.me/hikunofly";
+    static final String LINK_TELEGRAM = "https://t.me/hikunofly_bin";
     private ZdSfx sfx;
+    private LinkButton btnGithub;
+    private LinkButton btnTelegram;
     static final String ACTION_SHOW_LAUNCHER = "io.itch.ksylvestre.zumaportable.SHOW_LAUNCHER";
 
     private static final String TAG = "ResImport";
@@ -149,8 +151,8 @@ public class ResourceImportActivity extends AppCompatActivity {
         updateBanner.setBackground(ZdUi.roundRect(this, 0x3338E1C8, ZdUi.CYAN, 1.5f, 10f));
         updateBanner.setOnClickListener(v -> openReleasePage());
 
-        Button btnGithub = findViewById(R.id.btn_github);
-        Button btnTelegram = findViewById(R.id.btn_telegram);
+        btnGithub = findViewById(R.id.btn_github);
+        btnTelegram = findViewById(R.id.btn_telegram);
         btnGithub.setOnClickListener(v -> openLink(LINK_GITHUB));
         btnTelegram.setOnClickListener(v -> openLink(LINK_TELEGRAM));
 
@@ -383,6 +385,8 @@ public class ResourceImportActivity extends AppCompatActivity {
         btnImportSaveDir.setText(Lang.t("btn_import_save_dir"));
         btnLaunchGame.setText(Lang.t("btn_launch_game"));
         copyrightText.setText(Lang.t("copyright"));
+        btnGithub.setTexts("GitHub", Lang.t("link_github"));
+        btnTelegram.setTexts("Telegram", Lang.t("link_telegram"));
         refreshUpdateBanner();
         refreshStatus();
     }

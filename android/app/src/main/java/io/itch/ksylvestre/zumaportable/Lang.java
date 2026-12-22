@@ -38,6 +38,8 @@ final class Lang {
         p("export_success", "Save data exported successfully!", "Data simpan berhasil diekspor!", "¡Partidas exportadas!");
         p("export_failed", "Export failed: %s", "Ekspor gagal: %s", "Error al exportar: %s");
         p("no_save_data", "No save data found to export.", "Tidak ada data simpan untuk diekspor.", "No hay partidas para exportar.");
+        p("link_github", "Follow on GitHub", "Ikuti di GitHub", "Sígueme en GitHub");
+        p("link_telegram", "Join on Telegram", "Gabung di Telegram", "Únete en Telegram");
         p("update_title", "UPDATE AVAILABLE", "PEMBARUAN TERSEDIA", "ACTUALIZACIÓN DISPONIBLE");
         p("update_message", "Version %1$s is available (you have %2$s). Open the GitHub release page to download it?",
                             "Versi %1$s tersedia (kamu memakai %2$s). Buka halaman rilis GitHub untuk mengunduhnya?",

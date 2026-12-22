@@ -413,6 +413,9 @@ bool SexyAppBase::ProcessDeferredMessages(bool singleMessage)
 						mActive = true;
 						mMinimized = false;
 						RehupFocus();
+#ifdef __ANDROID__
+						mWidgetManager->ClearTouchHover(); // e.g. back from the browser: buttons are in their normal look again
+#endif
 						mWidgetManager->MarkAllDirty();
 						break;
 
@@ -435,6 +438,10 @@ bool SexyAppBase::ProcessDeferredMessages(bool singleMessage)
 				mLastUserInputTick = mLastTimerTime;
 				
 				mWidgetManager->MouseMove(x, y);
+#ifdef __ANDROID__
+				if (mCustomCursorsEnabled)
+					mWidgetManager->MarkAllDirty();
+#endif
 				break;
 			}
 
@@ -458,6 +465,11 @@ bool SexyAppBase::ProcessDeferredMessages(bool singleMessage)
 					btn = (event.button.button == SDL_BUTTON_LEFT) ? 2 : -2;
 
 				mWidgetManager->MouseDown(x, y, btn);
+#ifdef __ANDROID__
+				mMouseIn = true;
+				if (mCustomCursorsEnabled)
+					mWidgetManager->MarkAllDirty();
+#endif
 				break;
 			}
 
@@ -479,6 +491,12 @@ bool SexyAppBase::ProcessDeferredMessages(bool singleMessage)
 					3;
 
 				mWidgetManager->MouseUp(x, y, btn);
+#ifdef __ANDROID__
+				if (event.button.which == SDL_TOUCH_MOUSEID)
+					mWidgetManager->ClearTouchHover(); // lifted finger = no hover (buttons go back to their normal look)
+				if (mCustomCursorsEnabled)
+					mWidgetManager->MarkAllDirty();
+#endif
 				break;
 			}
 

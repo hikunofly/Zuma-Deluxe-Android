@@ -1732,6 +1732,16 @@ bool SexyAppBase::DrawDirtyStuff()
 				g.DrawImage(gDemoTimeLeftImage,mWidth-gDemoTimeLeftImage->GetWidth()-10,mHeight-gFPSImage->GetHeight()-gDemoTimeLeftImage->GetHeight()-15);
 		}
 
+#ifdef __ANDROID__
+		// software cursor: the cursor picture of the game at the last touch / mouse position
+		if (mCustomCursorsEnabled && mMouseIn && !mCursorHidden && mCursorNum != CURSOR_NONE && mCursorImages[mCursorNum] != nullptr)
+		{
+			Image* aCursor = mCursorImages[mCursorNum];
+			Graphics g(mGLInterface->GetScreenImage());
+			g.DrawImage(aCursor, mWidgetManager->mLastMouseX - aCursor->GetWidth() / 2, mWidgetManager->mLastMouseY - aCursor->GetHeight() / 2);
+		}
+#endif
+
 		uint32_t aPreScreenBltTime = SDL_GetTicks();
 		mLastDrawTick = aPreScreenBltTime;
 
@@ -2374,6 +2384,15 @@ void SexyAppBase::EnforceCursor()
         SDL_ShowCursor(SDL_DISABLE);
         return;
     }
+
+#ifdef __ANDROID__
+	if (mCustomCursorsEnabled && mCursorNum != CURSOR_NONE && mCursorImages[mCursorNum])
+	{
+		// touch screens have no system cursor: the game draws its own cursor picture (see DrawDirtyStuff)
+		SDL_ShowCursor(SDL_DISABLE);
+		return;
+	}
+#endif
 
 	static SDL_Cursor *cursor = NULL;
 	SDL_FreeCursor(cursor);
@@ -3531,6 +3550,11 @@ void SexyAppBase::EnableCustomCursors(bool enabled)
 {
 	mCustomCursorsEnabled = enabled;
 	EnforceCursor();
+#ifdef __ANDROID__
+	mCustomCursorDirty = true;
+	if (mWidgetManager != nullptr)
+		mWidgetManager->MarkAllDirty(); // show / hide the cursor picture on the very next frame
+#endif
 }
 
 Sexy::GLImage* SexyAppBase::GetImage(const std::string& theFileName, bool commitBits)

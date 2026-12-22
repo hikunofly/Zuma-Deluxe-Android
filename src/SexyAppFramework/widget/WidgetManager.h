@@ -104,6 +104,7 @@ public:
 	int						GetWidgetFlags();
 	void					MouseEnter(Widget* theWidget);
 	void					MouseLeave(Widget* theWidget);
+	void					ClearTouchHover(); // a finger leaves no hover state on buttons / links once it is lifted
 
 public:
 	void					SetBaseModal(Widget* theWidget, const FlagsMod& theBelowFlagsMod);
