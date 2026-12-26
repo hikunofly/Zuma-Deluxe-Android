@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.5...4.0)
 
-project(pvz-portable LANGUAGES C CXX ASM)
+project(zuma-deluxe LANGUAGES C CXX ASM)
 
 option(BUILD_STATIC "Static link for a standalone exe (Windows, non-MSVC)" OFF)
 if(BUILD_STATIC)
@@ -190,14 +190,14 @@ endif()
 
 # Android requires a shared library loaded by SDLActivity; other platforms use an executable.
 if(ANDROID)
-	add_library(pvz-portable SHARED ${SOURCES})
+	add_library(zuma-deluxe SHARED ${SOURCES})
 elseif(IOS)
-	add_executable(pvz-portable MACOSX_BUNDLE ${SOURCES})
+	add_executable(zuma-deluxe MACOSX_BUNDLE ${SOURCES})
 else()
-	add_executable(pvz-portable ${SOURCES})
+	add_executable(zuma-deluxe ${SOURCES})
 endif()
 
-target_include_directories(pvz-portable PRIVATE
+target_include_directories(zuma-deluxe PRIVATE
 	${PLAT_INCLUDES}
 	${PROJECT_SOURCE_DIR}/src
 	${PROJECT_SOURCE_DIR}/src/SexyAppFramework
@@ -205,52 +205,52 @@ target_include_directories(pvz-portable PRIVATE
 	${PROJECT_SOURCE_DIR}/src/SexyAppFramework/sound/SDL-Mixer-X/include
 	${SDL2_INCLUDE_DIRS}
 )
-target_compile_definitions(pvz-portable PRIVATE
+target_compile_definitions(zuma-deluxe PRIVATE
 	$<$<BOOL:${PVZ_DEBUG}>:_PVZ_DEBUG>
 	$<$<BOOL:${LIMBO_PAGE}>:_PVZ_LIMBO_PAGE>
 	$<$<BOOL:${DO_FIX_BUGS}>:DO_FIX_BUGS>
 )
 
 # disable zuma debug commands
-target_compile_definitions(pvz-portable PRIVATE RELEASEFINAL)
+target_compile_definitions(zuma-deluxe PRIVATE RELEASEFINAL)
 
 # use directory picker
-set_property(TARGET pvz-portable PROPERTY OUTPUT_NAME zuma-portable)
+set_property(TARGET zuma-deluxe PROPERTY OUTPUT_NAME zuma-deluxe)
 if (APPLE AND NOT IOS)
 	set_property(SOURCE 
 		${CMAKE_CURRENT_SOURCE_DIR}/src/CircleShoot/source/CircleShoot/Main.cpp
 		APPEND_STRING PROPERTY COMPILE_FLAGS " -x objective-c++ "
 	)
-	target_link_libraries(pvz-portable PRIVATE
+	target_link_libraries(zuma-deluxe PRIVATE
 		"-framework Foundation"
 		"-framework AppKit"
 	)
-	set_target_properties(pvz-portable PROPERTIES
+	set_target_properties(zuma-deluxe PROPERTIES
 		MACOSX_BUNDLE TRUE
-		MACOSX_BUNDLE_GUI_IDENTIFIER "io.itch.ksylvestre.zuma-portable"
-		MACOSX_BUNDLE_BUNDLE_NAME "Zuma Portable"
+		MACOSX_BUNDLE_GUI_IDENTIFIER "io.itch.ksylvestre.zuma-deluxe"
+		MACOSX_BUNDLE_BUNDLE_NAME "Zuma Deluxe"
 		MACOSX_BUNDLE_BUNDLE_VERSION "0.1"
 		MACOSX_BUNDLE_SHORT_VERSION_STRING "0.1"
 		MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/zuma/Info.plist.in"
 	)
 endif()
 
-target_compile_features(pvz-portable PRIVATE cxx_std_20)
+target_compile_features(zuma-deluxe PRIVATE cxx_std_20)
 
 if (LOW_MEMORY)
-	target_compile_definitions(pvz-portable PRIVATE LOW_MEMORY)
+	target_compile_definitions(zuma-deluxe PRIVATE LOW_MEMORY)
 endif()
-target_compile_definitions(pvz-portable PRIVATE IMG_DOWNSCALE=${DOWNSCALE_COUNT})
+target_compile_definitions(zuma-deluxe PRIVATE IMG_DOWNSCALE=${DOWNSCALE_COUNT})
 
 if(EMSCRIPTEN)
-	set_property(TARGET pvz-portable APPEND PROPERTY LINK_DEPENDS
+	set_property(TARGET zuma-deluxe APPEND PROPERTY LINK_DEPENDS
 		"${CMAKE_CURRENT_SOURCE_DIR}/wasm/shell.html"
 	)
-	target_link_libraries(pvz-portable PRIVATE
+	target_link_libraries(zuma-deluxe PRIVATE
 		SDL2_mixer_ext_Static
 		${OPENMPT_LIB}
 	)
-	target_link_options(pvz-portable PRIVATE
+	target_link_options(zuma-deluxe PRIVATE
 		"SHELL:-sUSE_SDL=2"
 		"SHELL:-sUSE_ZLIB=1"
 		"SHELL:-sUSE_LIBPNG=1"
@@ -268,9 +268,9 @@ if(EMSCRIPTEN)
 		"SHELL:--shell-file ${CMAKE_CURRENT_SOURCE_DIR}/wasm/shell.html"
 		"SHELL:-sSTACK_SIZE=4MB"
 	)
-	set_target_properties(pvz-portable PROPERTIES SUFFIX ".html")
+	set_target_properties(zuma-deluxe PROPERTIES SUFFIX ".html")
 else()
-	target_link_libraries(pvz-portable PRIVATE
+	target_link_libraries(zuma-deluxe PRIVATE
 		SDL2_mixer_ext_Static 
 		${OPENMPT_LIB} 
 		${MPG123_LIB} 
@@ -287,10 +287,10 @@ endif()
 
 if (WIN32)
 	if(MSVC)
-		target_compile_options(pvz-portable PRIVATE /utf-8)
+		target_compile_options(zuma-deluxe PRIVATE /utf-8)
 	endif()
 
-	target_sources(pvz-portable PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/CircleShoot/source/CircleShoot/Zuma.rc)
+	target_sources(zuma-deluxe PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/CircleShoot/source/CircleShoot/Zuma.rc)
 
 	set_source_files_properties(
 		${CMAKE_CURRENT_SOURCE_DIR}/src/CircleShoot/source/CircleShoot/Zuma.rc
@@ -299,48 +299,48 @@ if (WIN32)
 			OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/CircleShoot/source/CircleShoot/Zuma.ico"
 	)
 
-	target_link_libraries(pvz-portable PRIVATE ws2_32 user32 gdi32 winmm imm32 shlwapi)
-	target_compile_definitions(pvz-portable PRIVATE WINDOWS)
+	target_link_libraries(zuma-deluxe PRIVATE ws2_32 user32 gdi32 winmm imm32 shlwapi)
+	target_compile_definitions(zuma-deluxe PRIVATE WINDOWS)
 
 	if(NOT CONSOLE)
 		if(MSVC)
-			set_target_properties(pvz-portable PROPERTIES WIN32_EXECUTABLE TRUE)
+			set_target_properties(zuma-deluxe PROPERTIES WIN32_EXECUTABLE TRUE)
 		else()
-			target_link_options(pvz-portable PRIVATE -mwindows)
+			target_link_options(zuma-deluxe PRIVATE -mwindows)
 		endif()
 	endif()
 elseif (NINTENDO_SWITCH)
-	target_link_libraries(pvz-portable PRIVATE GLESv2 EGL glapi drm_nouveau)
+	target_link_libraries(zuma-deluxe PRIVATE GLESv2 EGL glapi drm_nouveau)
 
-	nx_generate_nacp(pvz-portable.nacp
-		NAME "Zuma Portable"
+	nx_generate_nacp(zuma-deluxe.nacp
+		NAME "Zuma Deluxe"
 		AUTHOR "ksylvestre"
 		VERSION "0.1"
 	)
 
-	nx_create_nro(pvz-portable
-		NACP pvz-portable.nacp
+	nx_create_nro(zuma-deluxe
+		NACP zuma-deluxe.nacp
 		ICON ${CMAKE_CURRENT_SOURCE_DIR}/icon-switch.jpg
 	)
 elseif (NINTENDO_3DS)
-	target_link_libraries(pvz-portable PRIVATE citro3d shaders)
+	target_link_libraries(zuma-deluxe PRIVATE citro3d shaders)
 
-	ctr_generate_smdh(pvz-portable.smdh
-		NAME "PvZ Portable"
+	ctr_generate_smdh(zuma-deluxe.smdh
+		NAME "Zuma Deluxe"
 		DESCRIPTION "A community-driven re-implementation of Plants vs. Zombies GOTY Edition"
 		AUTHOR "wszqkzqk, etc., a community-driven port"
 		VERSION "0.1"
 		ICON "${CMAKE_CURRENT_SOURCE_DIR}/icon-3ds.png"
 	)
 
-	ctr_create_3dsx(pvz-portable
-		SMDH pvz-portable.smdh
+	ctr_create_3dsx(zuma-deluxe
+		SMDH zuma-deluxe.smdh
 	)
 elseif (ANDROID)
-	target_link_libraries(pvz-portable PRIVATE GLESv2 EGL android log)
-	set_target_properties(pvz-portable PROPERTIES OUTPUT_NAME "main")
+	target_link_libraries(zuma-deluxe PRIVATE GLESv2 EGL android log)
+	set_target_properties(zuma-deluxe PROPERTIES OUTPUT_NAME "main")
 elseif (IOS)
-	target_link_libraries(pvz-portable PRIVATE
+	target_link_libraries(zuma-deluxe PRIVATE
 		"-framework Foundation"
 		"-framework UIKit"
 		"-framework OpenGLES"
@@ -353,30 +353,30 @@ elseif (IOS)
 		"-framework Metal"
 	)
 
-	set_target_properties(pvz-portable PROPERTIES
+	set_target_properties(zuma-deluxe PROPERTIES
 		MACOSX_BUNDLE TRUE
-		MACOSX_BUNDLE_GUI_IDENTIFIER "io.github.wszqkzqk.pvz-portable"
-		MACOSX_BUNDLE_BUNDLE_NAME "PvZ Portable"
+		MACOSX_BUNDLE_GUI_IDENTIFIER "io.github.wszqkzqk.zuma-deluxe"
+		MACOSX_BUNDLE_BUNDLE_NAME "Zuma Deluxe"
 		MACOSX_BUNDLE_BUNDLE_VERSION "0.1"
 		MACOSX_BUNDLE_SHORT_VERSION_STRING "0.1"
 		MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/ios/Info.plist.in"
 		XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2"
 		XCODE_ATTRIBUTE_IPHONEOS_DEPLOYMENT_TARGET "15.0"
-		XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "io.github.wszqkzqk.pvz-portable"
+		XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "io.github.wszqkzqk.zuma-deluxe"
 		XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "-"
 		XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME "AppIcon"
 	)
 
 	# Add launch storyboard to the bundle
 	if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/ios/LaunchScreen.storyboard")
-		target_sources(pvz-portable PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/ios/LaunchScreen.storyboard")
+		target_sources(zuma-deluxe PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/ios/LaunchScreen.storyboard")
 		set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/ios/LaunchScreen.storyboard"
 			PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 	endif()
 
 	# Add asset catalog (app icon)
 	if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/ios/Assets.xcassets")
-		target_sources(pvz-portable PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/ios/Assets.xcassets")
+		target_sources(zuma-deluxe PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/ios/Assets.xcassets")
 		set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/ios/Assets.xcassets"
 			PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 	endif()

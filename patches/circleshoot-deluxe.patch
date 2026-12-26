@@ -1,3 +1,30 @@
+diff --git a/source/CircleShoot/Board.cpp b/source/CircleShoot/Board.cpp
+index 2ed1184..8b6ff73 100644
+--- a/source/CircleShoot/Board.cpp
++++ b/source/CircleShoot/Board.cpp
+@@ -1428,6 +1428,9 @@ void Board::ActivateMouse(int x, int y, int theClickCount)
+ {
+     if (mPauseCount != 0)
+     {
++        // no dialog is open: the game is only paused because the app lost focus, one tap resumes it
++        if (mDialogCount == 0)
++            mPauseCount = 1;
+         Pause(false);
+     }
+     else if (mPauseUpdateCnt != mUpdateCnt)
+@@ -1941,6 +1944,12 @@ void Board::Pause(bool pause, bool becauseOfDialog)
+             mDialogCount--;
+         }
+         mPauseCount--;
++
++        // an unpause without a matching pause must never leave the board stuck in the paused state
++        if (mPauseCount < 0)
++            mPauseCount = 0;
++        if (mDialogCount < 0)
++            mDialogCount = 0;
+     }
+ 
+     if (mPauseCount == 0)
 diff --git a/source/CircleShoot/CircleDialog.cpp b/source/CircleShoot/CircleDialog.cpp
 index 6702d18..8d22394 100644
 --- a/source/CircleShoot/CircleDialog.cpp
@@ -71,7 +98,7 @@ index 094c5b8..9e0e512 100644
          CircleDialog(Image *theComponentImage, Image *theButtonComponentImage,
                       int theId, bool isModal, const SexyString &theDialogHeader,
 diff --git a/source/CircleShoot/CircleShootApp.cpp b/source/CircleShoot/CircleShootApp.cpp
-index 945461a..ae02ae5 100644
+index 945461a..4975773 100644
 --- a/source/CircleShoot/CircleShootApp.cpp
 +++ b/source/CircleShoot/CircleShootApp.cpp
 @@ -37,6 +37,16 @@
@@ -91,7 +118,15 @@ index 945461a..ae02ae5 100644
  #include "HighScoreMgr.h"
  #include "WidgetMover.h"
  #include "WorkerThread.h"
-@@ -237,6 +247,27 @@ void CircleShootApp::UpdateFrames()
+@@ -51,6 +61,7 @@ CircleShootApp::CircleShootApp()
+     SetString("RegistryKey", "PopCap\\Zuma");
+ 
+     mAutoEnable3D = true;
++    mFocusPaused = false;
+ 
+     mLevelParser = new LevelParser();
+     mProfileMgr = new ProfileMgr();
+@@ -237,6 +248,27 @@ void CircleShootApp::UpdateFrames()
      SexyAppBase::UpdateFrames();
      mWidgetMover->Update();
  
@@ -119,7 +154,36 @@ index 945461a..ae02ae5 100644
      if (mBoard && mController)
      {
          int dir = 0;
-@@ -682,7 +713,11 @@ void CircleShootApp::FinishConfirmQuitDialog(bool confirm)
+@@ -305,16 +337,18 @@ bool CircleShootApp::KillDialog(int theDialogId)
+ 
+ void CircleShootApp::GotFocus()
+ {
+-    if (mBoard)
++    if (mBoard != NULL && mFocusPaused)
+     {
+         mBoard->Pause(false);
+     }
++    mFocusPaused = false;
+ }
+ 
+ void CircleShootApp::LostFocus()
+ {
+-    if (mBoard)
++    if (mBoard != NULL && !mFocusPaused)
+     {
++        mFocusPaused = true;
+         mBoard->Pause(true);
+ #if defined(__ANDROID__) || defined(__SWITCH__)
+         mBoard->SaveGame(GetSaveGameName(mBoard->IsPracticeMode(), mProfile->mId));
+@@ -324,6 +358,7 @@ void CircleShootApp::LostFocus()
+ 
+ void CircleShootApp::MakeBoard()
+ {
++    mFocusPaused = false; // a new board starts running
+     mDidNextTempleDialog = false;
+     CleanupWidgets();
+ 
+@@ -682,7 +717,11 @@ void CircleShootApp::FinishConfirmQuitDialog(bool confirm)
  
      if (confirm)
      {
@@ -131,7 +195,7 @@ index 945461a..ae02ae5 100644
      }
  }
  
-@@ -965,10 +1000,14 @@ void CircleShootApp::FinishUpdateDialogs(int theDialogId, bool confirm)
+@@ -965,10 +1004,14 @@ void CircleShootApp::FinishUpdateDialogs(int theDialogId, bool confirm)
  
  void CircleShootApp::DoConfirmQuitDialog()
  {
@@ -148,7 +212,7 @@ index 945461a..ae02ae5 100644
  #endif
  }
  
-@@ -1334,6 +1373,8 @@ void CircleShootApp::ShowCreditsScreen(bool happyEnd)
+@@ -1334,6 +1377,8 @@ void CircleShootApp::ShowCreditsScreen(bool happyEnd)
  
  void CircleShootApp::ShowMoreGamesScreen()
  {
@@ -157,7 +221,7 @@ index 945461a..ae02ae5 100644
  }
  
  void CircleShootApp::EndHelpScreen()
-@@ -1840,6 +1881,17 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
+@@ -1840,6 +1885,17 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
          }
      }
      
@@ -175,7 +239,7 @@ index 945461a..ae02ae5 100644
      if (mBoard &&
          mBoard->mPauseCount == 0 &&
          mBoard->mDialogCount == 0 &&
-@@ -1868,8 +1920,10 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
+@@ -1868,8 +1924,10 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
                      DoOptionsDialog();
                  }
              }
@@ -187,7 +251,7 @@ index 945461a..ae02ae5 100644
                  if (mBoard->mTransitionMgr->mState == TransitionState_LevelBegin)
                  {
                      mBoard->mSoundMgr->KillAllSounds();
-@@ -1877,7 +1931,8 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
+@@ -1877,7 +1935,8 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
                  }
                  else
                  {
@@ -197,7 +261,7 @@ index 945461a..ae02ae5 100644
                      {
                          bool aCanFire = true;
                          for (int i = 0; i < mBoard->mNumCurves; i++)
-@@ -1896,8 +1951,9 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
+@@ -1896,8 +1955,9 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
                      }
                  }
              }
@@ -208,7 +272,7 @@ index 945461a..ae02ae5 100644
                  mBoard->mGun->SwapBullets();
              }
              else if (ev->cbutton.button == SDL_CONTROLLER_BUTTON_DPAD_DOWN ||
-@@ -1919,6 +1975,33 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
+@@ -1919,6 +1979,33 @@ void CircleShootApp::HandleEvent(SDL_Event *ev)
              aTempleCompleteClickable = true;
          }
          
@@ -242,6 +306,18 @@ index 945461a..ae02ae5 100644
          if (ev->type == SDL_CONTROLLERBUTTONDOWN)
          {
              Direction dir = (ev->cbutton.button == SDL_CONTROLLER_BUTTON_DPAD_LEFT) ? Direction_Left :
+diff --git a/source/CircleShoot/CircleShootApp.h b/source/CircleShoot/CircleShootApp.h
+index 7077e40..a1717e2 100644
+--- a/source/CircleShoot/CircleShootApp.h
++++ b/source/CircleShoot/CircleShootApp.h
+@@ -52,6 +52,7 @@ namespace Sexy
+         UserProfile *mProfile;
+         Buffer mSaveGameBuffer;
+         bool mDidNextTempleDialog;
++        bool mFocusPaused; // the board was paused by losing focus (and must be resumed by regaining it)
+         int mSongId;
+         int mLastSong;
+         int mLastSongSwitchTime;
 diff --git a/source/CircleShoot/LoadingScreen.cpp b/source/CircleShoot/LoadingScreen.cpp
 index cf95c4b..2741c2d 100644
 --- a/source/CircleShoot/LoadingScreen.cpp
@@ -545,6 +621,51 @@ index 0000000..884c1f5
 +    { STRING_ID_LVL, "LVL", "NVL" },
 +};
 +static const int ZD_TR_COUNT = (int)(sizeof(ZD_TR) / sizeof(ZD_TR[0]));
+diff --git a/source/CircleShoot/Main.cpp b/source/CircleShoot/Main.cpp
+index d6cb66f..594b77d 100644
+--- a/source/CircleShoot/Main.cpp
++++ b/source/CircleShoot/Main.cpp
+@@ -21,7 +21,7 @@ static bool IsGameDirectory(std::filesystem::path p)
+ void PlatformInit()
+ {
+     SDL_SetHint(SDL_HINT_MAC_CTRL_CLICK_EMULATE_RIGHT_CLICK, "1");
+-    NSString *pathWithTilde = @"~/Library/Application Support/ZumaPortable";
++    NSString *pathWithTilde = @"~/Library/Application Support/ZumaDeluxe";
+     NSString *fullPath = [pathWithTilde stringByExpandingTildeInPath];
+     const char *path = [fullPath UTF8String];
+     Sexy::MkDir(path);
+@@ -248,11 +248,11 @@ void PlatformInit()
+         }
+     }
+ 
+-    // 1. Create settings folder in AppData\Roaming\ZumaPortable
++    // 1. Create settings folder in AppData\Roaming\ZumaDeluxe
+     wchar_t appDataPath[MAX_PATH] = {};
+     if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_APPDATA, nullptr, 0, appDataPath)))
+     {
+-        std::string path = Sexy::StrFormat("%ls\\ZumaPortable", appDataPath);
++        std::string path = Sexy::StrFormat("%ls\\ZumaDeluxe", appDataPath);
+         Sexy::MkDir(path.c_str());
+ 
+         std::string gameFolderFile = path + "\\gamefolder.txt";
+@@ -384,7 +384,7 @@ void PlatformInit()
+ std::string android_data_path;
+ extern "C"
+ JNIEXPORT void JNICALL
+-Java_io_itch_ksylvestre_zumaportable_ZumaPortableActivity_nativeSetWorkingDir(
++Java_id_hikunofly_zumadeluxe_ZumaDeluxeActivity_nativeSetWorkingDir(
+         JNIEnv* env,
+         jobject /* this */,
+         jstring path_) {
+@@ -418,7 +418,7 @@ FILE *stderr = &__sF[2];
+ #include <switch.h>
+ void PlatformInit() 
+ {
+-    const char *path = "sdmc:/switch/zumaportable";
++    const char *path = "sdmc:/switch/zumadeluxe";
+     Sexy::SetResourceFolder(path);
+     Sexy::SetAppDataFolder(path);
+     Sexy::ChDir(path);
 diff --git a/source/CircleShoot/MainMenu.cpp b/source/CircleShoot/MainMenu.cpp
 index 9da4e5d..aa9016d 100644
 --- a/source/CircleShoot/MainMenu.cpp
@@ -609,7 +730,7 @@ index 1c30150..f5af3ff 100644
          {
 diff --git a/source/CircleShoot/ZdSettings.cpp b/source/CircleShoot/ZdSettings.cpp
 new file mode 100644
-index 0000000..97c3e08
+index 0000000..b453a3c
 --- /dev/null
 +++ b/source/CircleShoot/ZdSettings.cpp
 @@ -0,0 +1,120 @@
@@ -693,7 +814,7 @@ index 0000000..97c3e08
 +
 +#ifdef __ANDROID__
 +extern "C" JNIEXPORT void JNICALL
-+Java_io_itch_ksylvestre_zumaportable_ZumaPortableActivity_nativeApplySettings(JNIEnv *env, jobject thiz)
++Java_id_hikunofly_zumadeluxe_ZumaDeluxeActivity_nativeApplySettings(JNIEnv *env, jobject thiz)
 +{
 +    (void)env;
 +    (void)thiz;
@@ -701,7 +822,7 @@ index 0000000..97c3e08
 +}
 +
 +extern "C" JNIEXPORT void JNICALL
-+Java_io_itch_ksylvestre_zumaportable_ZumaPortableActivity_nativeGetViewport(JNIEnv *env, jobject thiz, jintArray out)
++Java_id_hikunofly_zumadeluxe_ZumaDeluxeActivity_nativeGetViewport(JNIEnv *env, jobject thiz, jintArray out)
 +{
 +    (void)thiz;
 +    jint v[4] = { gZdViewport[0], gZdViewport[1], gZdViewport[2], gZdViewport[3] };
@@ -709,7 +830,7 @@ index 0000000..97c3e08
 +}
 +
 +extern "C" JNIEXPORT jint JNICALL
-+Java_io_itch_ksylvestre_zumaportable_ZumaPortableActivity_nativeGetScreen(JNIEnv *env, jobject thiz)
++Java_id_hikunofly_zumadeluxe_ZumaDeluxeActivity_nativeGetScreen(JNIEnv *env, jobject thiz)
 +{
 +    (void)env;
 +    (void)thiz;

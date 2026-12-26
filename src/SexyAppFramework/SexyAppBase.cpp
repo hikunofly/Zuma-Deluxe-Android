@@ -134,9 +134,9 @@ SexyAppBase::SexyAppBase()
 #endif
 
 #ifdef __SWITCH__
-	mResourceDir = "sdmc:/switch/PvZPortable/";
+	mResourceDir = "sdmc:/switch/ZumaDeluxe/";
 #elif defined(__3DS__)
-	mResourceDir = "sdmc:/3ds/PvZPortable/";
+	mResourceDir = "sdmc:/3ds/ZumaDeluxe/";
 #elif defined(__ANDROID__) && !defined(__TERMUX__)
 	const char* aExtPath = SDL_AndroidGetExternalStoragePath();
 	if (aExtPath)
@@ -3374,7 +3374,7 @@ void SexyAppBase::Init()
 	}
 #elif !defined(__SWITCH__) && !defined(__3DS__)
 	{
-		char* aPrefPath = SDL_GetPrefPath("", "ZumaPortable"); // Avoid conflict with official Zuma
+		char* aPrefPath = SDL_GetPrefPath("", "ZumaDeluxe"); // Avoid conflict with official Zuma
 		if (aPrefPath)
 		{
 			SetAppDataFolder(aPrefPath);

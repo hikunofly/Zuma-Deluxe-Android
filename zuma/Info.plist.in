@@ -7,15 +7,15 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleExecutable</key>
-    <string>zuma-portable</string>
+    <string>zuma-deluxe</string>
     <key>CFBundleIconName</key>
     <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
-    <string>io.itch.ksylvestre.zuma-portable</string>
+    <string>io.itch.ksylvestre.zuma-deluxe</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>Zuma Portable</string>
+    <string>Zuma Deluxe</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>

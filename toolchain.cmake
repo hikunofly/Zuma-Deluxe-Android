@@ -11,7 +11,7 @@ set(CMAKE_RC_COMPILER ${PFIX}/x86_64-w64-mingw32-windres)
 
 # Where to search for libs/headers
 #set(CMAKE_FIND_ROOT_PATH "/opt/homebrew/Cellar/mingw-w64/13.0.0")
-set(CMAKE_FIND_ROOT_PATH "/Users/ksylvestre/dev/PvZ-Portable/winbuild/mingw")
+set(CMAKE_FIND_ROOT_PATH "/Users/ksylvestre/dev/Zuma-Deluxe/winbuild/mingw")
 
 # Adjust search behavior
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)

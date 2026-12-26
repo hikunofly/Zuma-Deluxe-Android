@@ -19,7 +19,7 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-package io.itch.ksylvestre.zumaportable;
+package id.hikunofly.zumadeluxe;
 
 import android.app.Dialog;
 import android.content.ActivityNotFoundException;
@@ -66,7 +66,7 @@ public class ResourceImportActivity extends AppCompatActivity {
     private ZdSfx sfx;
     private LinkButton btnGithub;
     private LinkButton btnTelegram;
-    static final String ACTION_SHOW_LAUNCHER = "io.itch.ksylvestre.zumaportable.SHOW_LAUNCHER";
+    static final String ACTION_SHOW_LAUNCHER = "id.hikunofly.zumadeluxe.SHOW_LAUNCHER";
 
     private static final String TAG = "ResImport";
     private static final int BUFFER_SIZE = 8192;
@@ -417,7 +417,7 @@ public class ResourceImportActivity extends AppCompatActivity {
     }
 
     private void launchGame() {
-        Intent intent = new Intent(this, ZumaPortableActivity.class);
+        Intent intent = new Intent(this, ZumaDeluxeActivity.class);
         startActivity(intent);
         finish();
     }

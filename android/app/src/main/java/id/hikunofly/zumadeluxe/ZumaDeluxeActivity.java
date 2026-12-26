@@ -19,7 +19,7 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-package io.itch.ksylvestre.zumaportable;
+package id.hikunofly.zumadeluxe;
 
 import android.content.Intent;
 import android.os.Build;
@@ -45,8 +45,8 @@ import org.libsdl.app.SDLActivity;
 
 import java.io.File;
 
-public class ZumaPortableActivity extends SDLActivity {
-    private static final String TAG = "ZumaPortable";
+public class ZumaDeluxeActivity extends SDLActivity {
+    private static final String TAG = "ZumaDeluxe";
 
     private ModMenuView modMenu;
     private MenuIconButton modButton;

@@ -8,8 +8,8 @@
         android:shortcutShortLabel="@string/shortcut_manage_data"
         android:shortcutLongLabel="@string/shortcut_manage_data_long">
         <intent
-            android:action="io.itch.ksylvestre.zumaportable.SHOW_LAUNCHER"
-            android:targetPackage="id.hikunofly.zumaduluxe"
-            android:targetClass="io.itch.ksylvestre.zumaportable.ResourceImportActivity" />
+            android:action="id.hikunofly.zumadeluxe.SHOW_LAUNCHER"
+            android:targetPackage="id.hikunofly.zumadeluxe"
+            android:targetClass="id.hikunofly.zumadeluxe.ResourceImportActivity" />
     </shortcut>
 </shortcuts>

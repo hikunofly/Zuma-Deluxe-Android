@@ -1,7 +1,7 @@
-# PvZ-Portable
+# Zuma-Deluxe
 
 <div align="center">
-  <img src="icon-readme.png" alt="PvZ-Portable" width="450">
+  <img src="icon-readme.png" alt="Zuma-Deluxe" width="450">
 </div>
 
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/wszqkzqk/PvZ-Portable)
@@ -58,13 +58,13 @@ This project supports the following platforms (including but not limited to):
 | macOS           | Executable dir (resources); per-user app-data for writable files | Works                                                                                  |
 | BSD Family      | Executable dir (resources); per-user app-data for writable files | Works (verified at least on FreeBSD)                                                                               |
 | Haiku           | Executable dir (resources); per-user app-data for writable files | Partially works: no music                                                              |
-| Android         | `Android/data/io.github.wszqkzqk.pvzportable/files/` | Works                                                                                  |
+| Android         | `Android/data/io.github.wszqkzqk.zumadeluxe/files/` | Works                                                                                  |
 | iOS / iPadOS    | App Documents directory (Files app) | Works (sideload only; unsigned IPA)                                                    |
-| Nintendo Switch | sdmc:/switch/PvZPortable | Works on real hardware. Kenji-NX crashes on boot.                           |
-| Nintendo 3DS    | sdmc:/3ds/PvZPortable    | In development, might not have enough memory for Old 3DS, might barely work on New 3DS |
+| Nintendo Switch | sdmc:/switch/ZumaDeluxe | Works on real hardware. Kenji-NX crashes on boot.                           |
+| Nintendo 3DS    | sdmc:/3ds/ZumaDeluxe    | In development, might not have enough memory for Old 3DS, might barely work on New 3DS |
 | Web (WASM)      | Browser IndexedDB (saves); resources uploaded at runtime    | Works (requires a HTTP server) |
 
-To play the game, you need the game data from PvZ GOTY. Place `main.pak` and the `properties/` folder next to the `pvz-portable` executable (the game will search for resources relative to the executable's directory). You can also use extracted data instead of `main.pak` if you prefer.
+To play the game, you need the game data from PvZ GOTY. Place `main.pak` and the `properties/` folder next to the `zuma-deluxe` executable (the game will search for resources relative to the executable's directory). You can also use extracted data instead of `main.pak` if you prefer.
 
 Note about writable data and caches:
 
@@ -77,7 +77,7 @@ Note about writable data and caches:
 Examples:
 
 - Linux: `~/.local/share/io.github.wszqkzqk/PvZPortable/`
-- Windows: `%APPDATA%\io.github.wszqkzqk\PvZPortable\`
+- Windows: `%APPDATA%\io.github.wszqkzqk\ZumaDeluxe\`
 - macOS: `~/Library/Application Support/io.github.wszqkzqk/PvZPortable/`
 
 You can customize these paths via command-line parameters:
@@ -106,7 +106,7 @@ Long-press the app icon on your launcher to access the **Manage Data** shortcut,
 #### Notes
 
 - Requires Android 9.0+. The prebuilt APK is arm64-v8a only, but **you can build for other architectures** if needed.
-- All data is stored in `Android/data/io.github.wszqkzqk.pvzportable/files/`. No extra storage permissions are needed — the app uses the **Storage Access Framework (SAF)** for all imports and exports.
+- All data is stored in `Android/data/io.github.wszqkzqk.zumadeluxe/files/`. No extra storage permissions are needed — the app uses the **Storage Access Framework (SAF)** for all imports and exports.
 - Save data is interchangeable with desktop versions. See the [save data section](#save-data-compatibility-user-data-and-mid-level-saves) chapter for details.
 - The Android port is part of this project's **cross-platform porting research**. It preserves the original game's 4:3 aspect ratio and mouse-based input model — **no touch-screen-specific UI optimizations have been made**. SDL2 automatically maps touch events to mouse input, so the game is playable but not designed for mobile ergonomics.
 
@@ -116,7 +116,7 @@ Download the unsigned IPA from the [Releases](https://github.com/wszqkzqk/PvZ-Po
 
 #### Importing Game Resources
 
-The app's Documents folder is exposed via iTunes/Finder file sharing and the iOS Files app (`UIFileSharingEnabled`). Place `main.pak` and the `properties/` folder directly into the app's Documents directory (shown as "PvZ Portable" in the Files app).
+The app's Documents folder is exposed via iTunes/Finder file sharing and the iOS Files app (`UIFileSharingEnabled`). Place `main.pak` and the `properties/` folder directly into the app's Documents directory (shown as "Zuma Deluxe" in the Files app).
 
 #### Notes
 
@@ -153,7 +153,7 @@ In addition, 1.1.0.1056 ZH is reported to cause freezing on some platforms due t
 
 ### Multilingual Support
 
-PvZ-Portable supports game resource data from **non-English versions** of Plants vs. Zombies **GOTY Edition**. The engine handles BOM-encoded text files and converts legacy Windows-1252 encodings to UTF-8, so localized files will be loaded correctly. If `properties/default.xml` and/or `properties/Layout.xml` exist in the game data, they are loaded **after** `LawnStrings.txt` and can override any string value. Both files are optional; when absent, built-in English defaults are used.
+Zuma-Deluxe supports game resource data from **non-English versions** of Plants vs. Zombies **GOTY Edition**. The engine handles BOM-encoded text files and converts legacy Windows-1252 encodings to UTF-8, so localized files will be loaded correctly. If `properties/default.xml` and/or `properties/Layout.xml` exist in the game data, they are loaded **after** `LawnStrings.txt` and can override any string value. Both files are optional; when absent, built-in English defaults are used.
 
 Since `default.xml` takes priority over `LawnStrings.txt`, users can also **create or edit their own `properties/default.xml`** to add or override any string key, making it easy to fix version-specific display issues without modifying the engine.
 
@@ -260,7 +260,7 @@ If running these commands does not create a successful build please create an is
 
 ## Save data compatibility (user data and mid-level saves)
 
-PvZ-Portable uses two distinct types of save data:
+Zuma-Deluxe uses two distinct types of save data:
 
 1.  **Global User Data** (`users.dat`, `user1.dat`, etc.):
     *   Stores profile info, adventure progress, coins, Zen Garden, etc.

@@ -2,7 +2,7 @@
  * Zuma Deluxe Android - UI additions (launcher styling, language, mod menu).
  * SPDX-License-Identifier: LGPL-3.0-or-later
  */
-package io.itch.ksylvestre.zumaportable;
+package id.hikunofly.zumadeluxe;
 
 import java.util.HashMap;
 import java.util.Map;

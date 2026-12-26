@@ -62,7 +62,7 @@ jobs:
           cd openmpt
           make CONFIG=gcc SHARED_LIB=0 DYNLINK=0 EXAMPLES=0 OPENMPT123=0 TEST=0 PREFIX=$PORTLIBS_PREFIX install 
 
-      - name: Compile Zuma-Portable for Switch
+      - name: Compile Zuma-Deluxe for Switch
         shell: bash
         run: |
           source $DEVKITPRO/switchvars.sh
@@ -72,15 +72,15 @@ jobs:
           cd build
           aarch64-none-elf-cmake .. -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE=-O2
           make
-          aarch64-none-elf-strip zuma-portable.elf
+          aarch64-none-elf-strip zuma-deluxe.elf
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v7
         with:
-          name: zuma-portable-switch
+          name: zuma-deluxe-switch
           path: |
-            ./build/zuma-portable.nro
-            ./build/zuma-portable.elf
+            ./build/zuma-deluxe.nro
+            ./build/zuma-deluxe.elf
 
   build-windows-msvc-x86-release:
     if: inputs.build_windows_release
@@ -121,21 +121,21 @@ jobs:
       with:
         vcpkgJsonGlob: vcpkg.json
 
-    - name: Compile Zuma-Portable for Windows (MSVC)
+    - name: Compile Zuma-Deluxe for Windows (MSVC)
       shell: pwsh
       run: |
         cmake -G "Ninja" -B build -DCMAKE_BUILD_TYPE=Release -DCONSOLE=OFF -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x86-windows-static
         cmake --build build
 
         New-Item -ItemType Directory -Force -Path dist | Out-Null
-        New-Item -ItemType Directory -Force -Path dist/zuma-portable | Out-Null
-        Copy-Item build/zuma-portable.exe dist/zuma-portable
-        Copy-Item zuma/LICENSE.txt dist/zuma-portable
+        New-Item -ItemType Directory -Force -Path dist/zuma-deluxe | Out-Null
+        Copy-Item build/zuma-deluxe.exe dist/zuma-deluxe
+        Copy-Item zuma/LICENSE.txt dist/zuma-deluxe
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v7
       with:
-        name: zuma-portable-windows-msvc-x86-release
+        name: zuma-deluxe-windows-msvc-x86-release
         path: dist/
 
 
@@ -178,22 +178,22 @@ jobs:
       with:
         vcpkgJsonGlob: vcpkg.json
 
-    - name: Compile Zuma-Portable for Windows (MSVC)
+    - name: Compile Zuma-Deluxe for Windows (MSVC)
       shell: pwsh
       run: |
         cmake -G "Ninja" -B build -DCMAKE_BUILD_TYPE=Debug -DCONSOLE=OFF -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x86-windows-static
         cmake --build build
 
         New-Item -ItemType Directory -Force -Path dist | Out-Null
-        New-Item -ItemType Directory -Force -Path dist/zuma-portable | Out-Null
-        Copy-Item build/zuma-portable.exe dist/zuma-portable
-        Copy-Item build/zuma-portable.pdb dist/zuma-portable
-        Copy-Item zuma/LICENSE.txt dist/zuma-portable
+        New-Item -ItemType Directory -Force -Path dist/zuma-deluxe | Out-Null
+        Copy-Item build/zuma-deluxe.exe dist/zuma-deluxe
+        Copy-Item build/zuma-deluxe.pdb dist/zuma-deluxe
+        Copy-Item zuma/LICENSE.txt dist/zuma-deluxe
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v7
       with:
-        name: zuma-portable-windows-msvc-x86-debug
+        name: zuma-deluxe-windows-msvc-x86-debug
         path: dist/
   build-android:
     if: inputs.build_android_release
@@ -552,7 +552,7 @@ jobs:
         cmake --build build-jpeg -j$(nproc)
         cmake --install build-jpeg
 
-    - name: Build PvZ-Portable
+    - name: Build Zuma-Deluxe
       run: |
         find ~/pvz-deps | sort
         cmake -G Ninja -B build \
@@ -563,12 +563,12 @@ jobs:
         cmake --build build
 
         mkdir -p dist
-        strip build/zuma-portable
-        cp build/zuma-portable dist/zuma-portable-linux-${{ matrix.arch }}
+        strip build/zuma-deluxe
+        cp build/zuma-deluxe dist/zuma-deluxe-linux-${{ matrix.arch }}
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v7
       with:
-        name: zuma-portable-linux-${{ matrix.arch }}
+        name: zuma-deluxe-linux-${{ matrix.arch }}
         path: dist/
 

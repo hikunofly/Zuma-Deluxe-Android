@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build PvZ-Portable for WebAssembly using Emscripten
+# Build Zuma-Deluxe for WebAssembly using Emscripten
 #
 # Prerequisites:
 #   - Emscripten SDK (emsdk) installed and activated
@@ -12,9 +12,9 @@
 #   ./wasm/build-wasm.sh --deps     # also builds and installs libopenmpt
 #
 # Output:
-#   build-wasm/pvz-portable.html  — the main page
-#   build-wasm/pvz-portable.js    — Emscripten glue
-#   build-wasm/pvz-portable.wasm  — WebAssembly binary
+#   build-wasm/zuma-deluxe.html  — the main page
+#   build-wasm/zuma-deluxe.js    — Emscripten glue
+#   build-wasm/zuma-deluxe.wasm  — WebAssembly binary
 #
 # To serve locally:
 #   cd build-wasm && python3 -m http.server 8080 --bind 127.0.0.1
@@ -84,9 +84,9 @@ cmake --build . -j"${NPROC}"
 
 echo ""
 echo "Build complete! Output files:"
-echo "  ${BUILD_DIR}/pvz-portable.html"
-echo "  ${BUILD_DIR}/pvz-portable.js"
-echo "  ${BUILD_DIR}/pvz-portable.wasm"
+echo "  ${BUILD_DIR}/zuma-deluxe.html"
+echo "  ${BUILD_DIR}/zuma-deluxe.js"
+echo "  ${BUILD_DIR}/zuma-deluxe.wasm"
 echo ""
 echo "To test locally:"
 echo "  cd ${BUILD_DIR} && python3 -m http.server 8080"

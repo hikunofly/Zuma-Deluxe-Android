@@ -45,7 +45,7 @@ void SexyAppBase::MakeWindow()
 	else
 	{
 		// For Wayland's icon support on the game window
-		SDL_SetHint(SDL_HINT_APP_ID, "io.github.wszqkzqk.pvz-portable");
+		SDL_SetHint(SDL_HINT_APP_ID, "io.github.wszqkzqk.zuma-deluxe");
 
 #if (defined(__ANDROID__) && !defined(__TERMUX__)) || defined(__IPHONEOS__)
 		SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");

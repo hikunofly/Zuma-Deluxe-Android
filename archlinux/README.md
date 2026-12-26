@@ -1,6 +1,6 @@
 # Arch Linux Packaging & Testing Guide
 
-This directory contains build scripts for Arch Linux to facilitate testing PvZ-Portable (a re-implementation engine) on various environments and configurations.
+This directory contains build scripts for Arch Linux to facilitate testing Zuma-Deluxe (a re-implementation engine) on various environments and configurations.
 
 ## ⚠️ Important Legal & Usage Disclaimer
 
@@ -71,7 +71,7 @@ makepkg -si
 ```
 
 This command will:
-*   Compile the `PvZ-Portable` engine from source.
+*   Compile the `Zuma-Deluxe` engine from source.
 *   verify the integrity of your local resource zip (skipped for local files usually, but structure must match).
 *   Combine the engine and your assets into an Arch Linux package.
 *   Install it to your system.
@@ -81,7 +81,7 @@ This command will:
 Launch from your application menu or terminal:
 
 ```bash
-pvz-portable
+zuma-deluxe
 ```
 
 Data is stored in `~/.local/share/io.github.wszqkzqk/PvZPortable/` by default.

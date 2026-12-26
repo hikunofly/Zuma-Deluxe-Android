@@ -15,11 +15,11 @@ configurations.all {
 def prebuilt = project.hasProperty('usePrebuiltLibs') && project.usePrebuiltLibs.toBoolean()
 
 android {
-    namespace 'io.itch.ksylvestre.zumaportable'
+    namespace 'id.hikunofly.zumadeluxe'
     compileSdk 36
 
     defaultConfig {
-        applicationId "id.hikunofly.zumaduluxe"
+        applicationId "id.hikunofly.zumadeluxe"
         minSdk 21
         targetSdk 36
         versionCode 1

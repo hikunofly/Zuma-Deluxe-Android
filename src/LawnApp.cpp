@@ -134,8 +134,8 @@ LawnApp::LawnApp()
 	mSfxVolume = 0.5525;
 	mAutoStartLoadingThread = false;
 	mDebugKeysEnabled = false;
-	mProdName = "io.github.wszqkzqk.pvz-portable";
-	std::string aTitleName = "PvZ Portable";
+	mProdName = "io.github.wszqkzqk.zuma-deluxe";
+	std::string aTitleName = "Zuma Deluxe";
 	mTitle = aTitleName;
 	mCustomCursorsEnabled = false;
 	mPlayerInfo = nullptr;

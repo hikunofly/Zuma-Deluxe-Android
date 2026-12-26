@@ -123,7 +123,7 @@ int main(int argc, char** argv)
 			SDL_MESSAGEBOX_ERROR,
 			"Resources Not Found",
 			"Please place main.pak and the properties/ folder into the "
-			"PvZ Portable folder using the Files app or Finder/iTunes file sharing.\n\n"
+			"Zuma Deluxe folder using the Files app or Finder/iTunes file sharing.\n\n"
 			"The app will now exit.",
 			NULL
 		);

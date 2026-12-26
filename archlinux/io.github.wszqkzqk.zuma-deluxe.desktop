@@ -1,10 +1,10 @@
 [Desktop Entry]
-Name=PvZ Portable
+Name=Zuma Deluxe
 Comment=Community reimplementation of Plants vs. Zombies GOTY — 100% authentic PvZ experience
-Exec=/usr/bin/pvz-portable %U
-Icon=io.github.wszqkzqk.pvz-portable
+Exec=/usr/bin/zuma-deluxe %U
+Icon=io.github.wszqkzqk.zuma-deluxe
 Terminal=false
 Type=Application
 Categories=Game;Application;
-StartupWMClass=pvz-portable
-TryExec=/usr/bin/pvz-portable
+StartupWMClass=zuma-deluxe
+TryExec=/usr/bin/zuma-deluxe
